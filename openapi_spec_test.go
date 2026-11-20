@@ -71,8 +71,13 @@ func TestOASSpec_AllClientOperationsPresent(t *testing.T) {
 		// sso connections
 		"listSSOConnections", "createSSOConnection", "getSSOConnection",
 		"updateSSOConnection", "deleteSSOConnection",
+		// escalation policies (REST)
+		"listEscalationPolicies", "createEscalationPolicy", "getEscalationPolicy",
+		"updateEscalationPolicy", "deleteEscalationPolicy",
+		// on-call schedules
+		"listSchedules", "createSchedule", "getSchedule", "updateSchedule", "deleteSchedule",
 	}
-	require.Len(t, expectedIDs, 47)
+	require.Len(t, expectedIDs, 57)
 
 	spec := readOASSpec(t)
 	paths, ok := spec["paths"].(map[string]any)

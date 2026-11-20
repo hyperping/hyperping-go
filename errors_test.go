@@ -5,9 +5,12 @@ package hyperping
 
 import (
 	"errors"
-	"testing"
-	"strings"
+	"fmt"
 	"net/http"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/require"
 )
 
 func TestAPIError_Error(t *testing.T) {
@@ -943,4 +946,26 @@ func TestTypedErrors_NilRequestID(t *testing.T) {
 	if e.RequestID != "" {
 		t.Errorf("empty RequestID should be preserved, got %q", e.RequestID)
 	}
+}
+
+func TestParseErrorDetails(t *testing.T) {
+	require.Nil(t, parseErrorDetails(nil))
+	require.Equal(t, []ValidationDetail{{Field: "name", Message: "required"}}, parseErrorDetails([]byte(`[{"field": "name", "message": "required"}]`)))
+	require.Equal(t, []ValidationDetail{{Message: "Rotation 1: Name is required"}}, parseErrorDetails([]byte(`["Rotation 1: Name is required"]`)))
+	require.Nil(t, parseErrorDetails([]byte(`{"weird": true}`)))
+}
+
+func TestAPIError_ErrorListsSentenceDetails(t *testing.T) {
+	err := &APIError{StatusCode: 400, Message: "Invalid schedule configuration", Details: []ValidationDetail{{Message: "Rotation 1: Name is required"}, {Message: "Rotation 2: Start date is required"}}}
+	require.Equal(t, "API error (status 400): Invalid schedule configuration: Rotation 1: Name is required; Rotation 2: Start date is required", err.Error())
+
+	fielded := &APIError{StatusCode: 422, Message: "Validation", Details: []ValidationDetail{{Field: "name", Message: "required"}}}
+	require.Equal(t, "API error (status 422): Validation - 1 validation errors", fielded.Error())
+}
+
+func TestIsConflict(t *testing.T) {
+	require.True(t, IsConflict(fmt.Errorf("wrapped: %w", &APIError{StatusCode: 409})))
+	require.False(t, IsConflict(&APIError{StatusCode: 400}))
+	require.False(t, IsConflict(errors.New("plain")))
+	require.False(t, IsConflict(nil))
 }

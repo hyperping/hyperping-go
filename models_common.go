@@ -140,6 +140,21 @@ const (
 	// DefaultNotifyBeforeMinutes is the default number of minutes before maintenance
 	// to notify subscribers. This is used when no notification time is specified.
 	DefaultNotifyBeforeMinutes = 60
+
+	// DefaultBrowserCheckFrequency is the check frequency, in seconds, the API
+	// gives a browser check created without one.
+	DefaultBrowserCheckFrequency = 300
+
+	// MaxBrowserCheckScriptLength is the longest script, in characters, a
+	// browser check takes.
+	MaxBrowserCheckScriptLength = 100000
+
+	// MaxBrowserCheckEnvVariables is the most env variables a browser check takes.
+	MaxBrowserCheckEnvVariables = 50
+
+	// MaxBrowserCheckEnvValueBytes is the longest env variable value, in bytes
+	// of UTF-8, a browser check takes.
+	MaxBrowserCheckEnvValueBytes = 4096
 )
 
 var (
@@ -149,8 +164,18 @@ var (
 	// AllowedTimeouts contains valid monitor timeout values in seconds.
 	AllowedTimeouts = []int{5, 10, 15, 20}
 
-	// AllowedProtocols contains valid monitor protocols.
-	AllowedProtocols = []string{"http", "port", "icmp", "dns"}
+	// AllowedProtocols contains valid monitor protocols. "browser" is a
+	// browser check: a Playwright script run on a schedule (see
+	// AllowedBrowserCheckFrequencies and AllowedBrowserCheckRegions).
+	AllowedProtocols = []string{"http", "port", "icmp", "dns", "browser"}
+
+	// AllowedBrowserCheckFrequencies contains the check frequencies, in
+	// seconds, the API accepts for a browser check (protocol "browser").
+	AllowedBrowserCheckFrequencies = []int{300, 600, 900, 1800, 3600, 21600, 43200, 86400}
+
+	// AllowedBrowserCheckRegions contains the regions browser checks run from.
+	// When a browser check is created without regions, the API uses all of them.
+	AllowedBrowserCheckRegions = []string{"frankfurt", "sanfrancisco"}
 
 	// AllowedDNSRecordTypes contains valid DNS record types for DNS-protocol monitors.
 	AllowedDNSRecordTypes = []string{"A", "AAAA", "CNAME", "MX", "NS", "TXT", "SOA", "SRV", "CAA", "PTR"}

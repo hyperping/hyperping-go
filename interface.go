@@ -101,6 +101,26 @@ type SSOConnectionAPI interface {
 	DeleteSSOConnection(ctx context.Context, uuid string) error
 }
 
+// EscalationPolicyAPI defines the interface for escalation policy operations
+// (REST, /v2/escalation-policies).
+type EscalationPolicyAPI interface {
+	ListEscalationPolicies(ctx context.Context) ([]EscalationPolicyV2, error)
+	GetEscalationPolicy(ctx context.Context, uuid string) (*EscalationPolicyV2, error)
+	CreateEscalationPolicy(ctx context.Context, req CreateEscalationPolicyRequest) (*EscalationPolicyV2, error)
+	UpdateEscalationPolicy(ctx context.Context, uuid string, req UpdateEscalationPolicyRequest) (*EscalationPolicyV2, error)
+	DeleteEscalationPolicy(ctx context.Context, uuid string, force bool) error
+}
+
+// ScheduleAPI defines the interface for on-call schedule operations
+// (REST, /v2/schedules).
+type ScheduleAPI interface {
+	ListSchedules(ctx context.Context) ([]Schedule, error)
+	GetSchedule(ctx context.Context, uuid string) (*Schedule, error)
+	CreateSchedule(ctx context.Context, req CreateScheduleRequest) (*Schedule, error)
+	UpdateSchedule(ctx context.Context, uuid string, req UpdateScheduleRequest) (*Schedule, error)
+	DeleteSchedule(ctx context.Context, uuid string) error
+}
+
 // HyperpingAPI combines all API interfaces for the Hyperping client.
 // This is the primary interface used by the provider resources.
 type HyperpingAPI interface {
@@ -112,6 +132,8 @@ type HyperpingAPI interface {
 	HealthcheckAPI
 	StatusPageAPI
 	SSOConnectionAPI
+	EscalationPolicyAPI
+	ScheduleAPI
 }
 
 // Ensure Client implements HyperpingAPI at compile time.

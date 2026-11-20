@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Browser checks** (`protocol: "browser"`) on monitors: `Script` and
+  `EnvVariables` (`[]BrowserEnvVariable`, name + write-only value) on
+  `Monitor`, `CreateMonitorRequest` and `UpdateMonitorRequest`. Reads return
+  the script (single monitor only) and the variable names, never the values;
+  on update, `EnvVariables` is the complete set and an entry without a value
+  keeps the stored one. `AllowedProtocols` now includes `"browser"`; new
+  `AllowedBrowserCheckFrequencies` (300 to 86400 s), `AllowedBrowserCheckRegions`
+  (frankfurt, sanfrancisco), `DefaultBrowserCheckFrequency` and the script/env
+  limits. `UpdateMonitorRequest.Validate()` checks the browser fields.
+- **Escalation policies, REST** (`/v2/escalation-policies`):
+  `ListEscalationPolicies`, `GetEscalationPolicy`, `CreateEscalationPolicy`,
+  `UpdateEscalationPolicy` and `DeleteEscalationPolicy(ctx, uuid, force)`, with
+  `EscalationPolicyV2`, `EscalationPolicyStep` (uuid, `wait_before` in
+  minutes, targets) and `EscalationTarget` (`user`, `everyone`, `schedule`,
+  `integration`, `legacy`, optional `method`). `EscalationPolicyV2.UpdateRequest()`
+  writes a policy back unchanged. The MCP `EscalationPolicy` type is unchanged.
+- **On-call schedules, REST** (`/v2/schedules`, the dashboard's bodies):
+  `ListSchedules`, `GetSchedule`, `CreateSchedule`, `UpdateSchedule` (POST, with
+  optional `ExpectedRevision` and `AllowEmptyRotations`) and `DeleteSchedule`,
+  with `Schedule`, `ScheduleConfig`, `ScheduleRotation`, `ScheduleUser`,
+  `ScheduleOverride`, `ScheduleTimeRange` and `ScheduleDayRestriction`. Every
+  config type keeps the keys it does not model (`Extra`), so a read followed by
+  a write loses nothing the dashboard stored. `ScheduleConfig.Normalized()`
+  presents a legacy single-rotation config as one rotation.
+- `EscalationPolicyAPI` and `ScheduleAPI` interfaces, now part of `HyperpingAPI`.
+- `IsConflict(err)` for HTTP 409 (policy in use, schedule changed since its
+  revision, duplicate external_id).
+
+### Changed
+
+- Error bodies whose `details` is a list of sentences (`/v2/schedules`) are
+  parsed (they used to be dropped) and `APIError.Error()` lists them.
+
 ## [0.10.0] - 2026-10-15
 
 ### Added

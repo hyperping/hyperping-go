@@ -6,6 +6,9 @@ package hyperping
 // API base paths - exported for use in tests.
 // These are the canonical API paths used by the client.
 const (
+	// EscalationPoliciesBasePath is the base path for escalation policy endpoints (v2).
+	EscalationPoliciesBasePath = "/v2/escalation-policies"
+
 	// HealthchecksBasePath is the base path for healthcheck endpoints (v2).
 	HealthchecksBasePath = "/v2/healthchecks"
 
@@ -23,6 +26,9 @@ const (
 
 	// ReportsBasePath is the base path for report endpoints (v2).
 	ReportsBasePath = "/v2/reporting/monitor-reports"
+
+	// SchedulesBasePath is the base path for on-call schedule endpoints (v2).
+	SchedulesBasePath = "/v2/schedules"
 
 	// SSOConnectionsBasePath is the base path for status-page SSO connection endpoints (v2).
 	SSOConnectionsBasePath = "/v2/sso-connections"

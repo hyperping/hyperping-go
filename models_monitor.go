@@ -68,6 +68,28 @@ type Monitor struct {
 	SSLNotifyOnChange *bool `json:"ssl_notify_on_change,omitempty"` // Notify when the served certificate changes
 	DomainAlertDays   *int  `json:"domain_alert_days,omitempty"`    // Days before domain registration expiry to alert (-1 = never)
 	DomainExpiration  *int  `json:"domain_expiration,omitempty"`    // Whole days until the domain registration expires (read-only, nullable)
+	// Browser checks (protocol "browser") only. Script is the Playwright test
+	// code: GET /v1/monitors/{uuid} returns it, the list does not (nil).
+	// EnvVariables holds the names of the env variables, never their values.
+	Script       *string              `json:"script,omitempty"`
+	EnvVariables []BrowserEnvVariable `json:"env_variables,omitempty"`
+}
+
+// BrowserEnvVariable is an env variable of a browser check, read by its script
+// as process.env.NAME. Values are stored encrypted and never returned: reads
+// carry the name only. On update, an entry without a value keeps the value
+// stored under that name.
+type BrowserEnvVariable struct {
+	Name  string  `json:"name"`
+	Value *string `json:"value,omitempty"` //nolint:gosec // G117: sent to the API, never returned or logged
+}
+
+// String never prints the value.
+func (v BrowserEnvVariable) String() string {
+	if v.Value == nil {
+		return fmt.Sprintf("BrowserEnvVariable{Name:%q}", v.Name)
+	}
+	return fmt.Sprintf("BrowserEnvVariable{Name:%q Value:[redacted]}", v.Name)
 }
 
 // monitorAlias is used to prevent infinite recursion in Monitor.UnmarshalJSON.
@@ -148,6 +170,10 @@ type CreateMonitorRequest struct {
 	SSLReminders       *bool           `json:"ssl_reminders,omitempty"`
 	SSLNotifyOnChange  *bool           `json:"ssl_notify_on_change,omitempty"`
 	DomainAlertDays    *int            `json:"domain_alert_days,omitempty"`
+	// Browser checks only: Script is required when Protocol is "browser", and
+	// every EnvVariables entry needs a value on creation.
+	Script       *string              `json:"script,omitempty"`
+	EnvVariables []BrowserEnvVariable `json:"env_variables,omitempty"`
 }
 
 // Validate checks input lengths on CreateMonitorRequest fields.
@@ -157,6 +183,30 @@ func (r CreateMonitorRequest) Validate() error {
 	}
 	if err := validateStringLength("url", r.URL, maxURLLength); err != nil {
 		return err
+	}
+	return validateBrowserFields(r.Script, r.EnvVariables)
+}
+
+// validateBrowserFields checks the script length and the env variables of a
+// browser check (the API's limits).
+func validateBrowserFields(script *string, variables []BrowserEnvVariable) error {
+	if script != nil {
+		if err := validateStringLength("script", *script, MaxBrowserCheckScriptLength); err != nil {
+			return err
+		}
+	}
+	if len(variables) > MaxBrowserCheckEnvVariables {
+		return fmt.Errorf("a browser check takes at most %d env variables (got %d)", MaxBrowserCheckEnvVariables, len(variables))
+	}
+	seen := make(map[string]bool, len(variables))
+	for _, v := range variables {
+		if seen[v.Name] {
+			return fmt.Errorf("env variable %q is listed twice", v.Name)
+		}
+		seen[v.Name] = true
+		if v.Value != nil && len(*v.Value) > MaxBrowserCheckEnvValueBytes {
+			return fmt.Errorf("env variable %q is too long: values are limited to %d bytes", v.Name, MaxBrowserCheckEnvValueBytes)
+		}
 	}
 	return nil
 }
@@ -188,4 +238,18 @@ type UpdateMonitorRequest struct {
 	SSLReminders       *bool            `json:"ssl_reminders,omitempty"`
 	SSLNotifyOnChange  *bool            `json:"ssl_notify_on_change,omitempty"`
 	DomainAlertDays    *int             `json:"domain_alert_days,omitempty"`
+	// Browser checks only. EnvVariables, when sent, is the complete set the
+	// check has afterwards: names left out are deleted, and an entry without
+	// a value keeps the value stored under its name.
+	Script       *string               `json:"script,omitempty"`
+	EnvVariables *[]BrowserEnvVariable `json:"env_variables,omitempty"`
+}
+
+// Validate checks the browser check fields of UpdateMonitorRequest.
+func (r UpdateMonitorRequest) Validate() error {
+	var variables []BrowserEnvVariable
+	if r.EnvVariables != nil {
+		variables = *r.EnvVariables
+	}
+	return validateBrowserFields(r.Script, variables)
 }

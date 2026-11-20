@@ -35,6 +35,10 @@ tags:
     description: Status page subscribers
   - name: sso-connections
     description: Identity providers visitors of private status pages sign in with
+  - name: escalation-policies
+    description: Who is alerted, in which order (REST)
+  - name: schedules
+    description: On-call schedules (rotations, time restrictions, overrides)
   - name: mcp
     description: MCP JSON-RPC 2.0 tool dispatch
 
@@ -106,7 +110,7 @@ components:
         url: { type: string }
         protocol:
           type: string
-          enum: [http, port, icmp, dns]
+          enum: [http, port, icmp, dns, browser]
         http_method:
           type: string
           enum: [GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS]
@@ -143,6 +147,13 @@ components:
           enum: [-1, 7, 14, 30, 60, 90]
         domain_expiration: { type: [integer, "null"] }
         projectUuid: { type: string }
+        script:
+          type: string
+          description: Browser checks only, on GET /v1/monitors/{uuid} (not on the list). The Playwright test code.
+        env_variables:
+          type: array
+          description: Browser checks only. The names of the env variables; values are never returned.
+          items: { "$ref": "#/components/schemas/BrowserEnvVariable" }
       example:
         uuid: mon_abc123
         name: Production API
@@ -161,7 +172,7 @@ components:
         url: { type: string }
         protocol:
           type: string
-          enum: [http, port, icmp, dns]
+          enum: [http, port, icmp, dns, browser]
           default: http
         http_method:
           type: string
@@ -198,6 +209,15 @@ components:
           type: integer
           enum: [-1, 7, 14, 30, 60, 90]
         projectUuid: { type: string }
+        script:
+          type: string
+          maxLength: 100000
+          description: Browser checks only (protocol browser), and required for them. The Playwright test code.
+        env_variables:
+          type: array
+          maxItems: 50
+          description: Browser checks only. Every entry needs a value on creation.
+          items: { "$ref": "#/components/schemas/BrowserEnvVariable" }
 
     UpdateMonitorRequest:
       type: object
@@ -236,6 +256,228 @@ components:
         domain_alert_days:
           type: integer
           enum: [-1, 7, 14, 30, 60, 90]
+        script:
+          type: string
+          maxLength: 100000
+          description: Browser checks only. The protocol cannot be changed to or from browser (422).
+        env_variables:
+          type: array
+          maxItems: 50
+          description: Browser checks only. The complete set the check has afterwards; an entry without a value keeps the stored one.
+          items: { "$ref": "#/components/schemas/BrowserEnvVariable" }
+
+    BrowserEnvVariable:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          pattern: "^[A-Za-z_][A-Za-z0-9_]*$"
+          maxLength: 128
+        value:
+          type: string
+          writeOnly: true
+          description: Stored encrypted, never returned. At most 4096 bytes.
+
+    # ── Escalation policies (REST) ─────────────────────────────────────────────
+
+    EscalationTarget:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [user, everyone, schedule, integration, legacy]
+        uuid:
+          type: string
+          description: usr_… for user, sch_… for schedule, the integration uuid for integration.
+        method:
+          type: string
+          enum: [email, sms, phonecall]
+          description: A fixed alert method (user, everyone, schedule). Without it, people are alerted by their own methods.
+        value:
+          type: string
+          description: Legacy targets only (read-only leftovers of older policies, accepted back as is).
+
+    EscalationPolicyStep:
+      type: object
+      required: [targets]
+      properties:
+        uuid:
+          type: [string, "null"]
+          description: Kept when it belongs to the policy; without one, the step at the same position keeps its uuid.
+        wait_before:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          description: Minutes after the previous step.
+        targets:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { "$ref": "#/components/schemas/EscalationTarget" }
+
+    EscalationPolicyV2:
+      type: object
+      properties:
+        uuid: { type: string }
+        name: { type: string }
+        steps:
+          type: array
+          items: { "$ref": "#/components/schemas/EscalationPolicyStep" }
+        grouped_alerts_window:
+          type: integer
+          minimum: 0
+          maximum: 3600
+          description: Seconds (0 = off).
+        monitor_count: { type: integer }
+        created_at: { type: [string, "null"] }
+        quiet_hours:
+          type: [object, "null"]
+          description: Only on projects with business hours enabled.
+
+    CreateEscalationPolicyRequest:
+      type: object
+      required: [name, steps]
+      properties:
+        name: { type: string, maxLength: 255 }
+        steps:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items: { "$ref": "#/components/schemas/EscalationPolicyStep" }
+        grouped_alerts_window: { type: integer, minimum: 0, maximum: 3600 }
+        quiet_hours: { type: [object, "null"] }
+
+    UpdateEscalationPolicyRequest:
+      type: object
+      description: Every key optional; steps, when sent, replaces every step. A GET body sent back unchanged is a no-op.
+      properties:
+        name: { type: string, maxLength: 255 }
+        steps:
+          type: array
+          minItems: 1
+          items: { "$ref": "#/components/schemas/EscalationPolicyStep" }
+        grouped_alerts_window: { type: integer, minimum: 0, maximum: 3600 }
+        quiet_hours: { type: [object, "null"] }
+
+    EscalationPolicyV2Response:
+      type: object
+      properties:
+        message: { type: string }
+        escalation_policy: { "$ref": "#/components/schemas/EscalationPolicyV2" }
+
+    # ── On-call schedules (REST) ───────────────────────────────────────────────
+
+    ScheduleUser:
+      type: object
+      description: The dashboard's member shape. Other keys are kept as stored.
+      properties:
+        id: { type: string, description: "The email (the rotation engine's key)." }
+        uuid: { type: string }
+        email: { type: string }
+        name: { type: string }
+
+    ScheduleTimeRange:
+      type: object
+      required: [start, end]
+      properties:
+        start: { type: string, pattern: "^\\d{1,2}:\\d{2}$" }
+        end: { type: string, pattern: "^\\d{1,2}:\\d{2}$" }
+        user: { "$ref": "#/components/schemas/ScheduleUser" }
+
+    ScheduleDayRestriction:
+      type: object
+      properties:
+        enabled: { type: boolean }
+        ranges:
+          type: array
+          items: { "$ref": "#/components/schemas/ScheduleTimeRange" }
+
+    ScheduleOverride:
+      type: object
+      required: [date, type]
+      properties:
+        date: { type: string, description: "YYYY-MM-DD in the rotation's timezone." }
+        type: { type: string, enum: ["off", custom] }
+        user: { "$ref": "#/components/schemas/ScheduleUser" }
+        timeRanges:
+          type: array
+          items: { "$ref": "#/components/schemas/ScheduleTimeRange" }
+
+    ScheduleRotation:
+      type: object
+      description: Other keys the dashboard writes are kept as stored.
+      required: [name, users, startDate, handoffTime, timezone, rotationType]
+      properties:
+        id: { type: string }
+        uuid: { type: string }
+        name: { type: string }
+        users:
+          type: array
+          minItems: 1
+          items: { "$ref": "#/components/schemas/ScheduleUser" }
+        orphanedUsers:
+          type: array
+          readOnly: true
+          items: { "$ref": "#/components/schemas/ScheduleUser" }
+        startDate: { type: string, format: date-time }
+        handoffTime: { type: string }
+        concurrentShifts: { type: integer, minimum: 1 }
+        rotationType: { type: string, enum: [daily, weekly, monthly, custom] }
+        intervalInDays: { type: integer }
+        customInterval: { type: integer }
+        customUnit: { type: string, enum: [days, weeks] }
+        timezone: { type: string }
+        timeRestrictions:
+          type: [object, "null"]
+          additionalProperties: { "$ref": "#/components/schemas/ScheduleDayRestriction" }
+        overrides:
+          type: array
+          items: { "$ref": "#/components/schemas/ScheduleOverride" }
+
+    ScheduleConfig:
+      type: object
+      properties:
+        rotations:
+          type: array
+          items: { "$ref": "#/components/schemas/ScheduleRotation" }
+        timezone: { type: string }
+
+    Schedule:
+      type: object
+      properties:
+        uuid: { type: string }
+        projectUuid: { type: string }
+        name: { type: string }
+        config: { "$ref": "#/components/schemas/ScheduleConfig" }
+        escalationPolicies:
+          type: array
+          items: { "$ref": "#/components/schemas/EscalationPolicyRef" }
+        createdAt: { type: [string, "null"] }
+        updatedAt: { type: [string, "null"] }
+        revision: { type: string }
+
+    CreateScheduleRequest:
+      type: object
+      required: [name, config]
+      properties:
+        name: { type: string }
+        config: { "$ref": "#/components/schemas/ScheduleConfig" }
+
+    UpdateScheduleRequest:
+      type: object
+      properties:
+        name: { type: string }
+        config: { "$ref": "#/components/schemas/ScheduleConfig" }
+        expectedRevision: { type: string, description: "409 schedule_conflict when the schedule is no longer at this revision." }
+        allowEmptyRotations: { type: boolean, description: "Lets a config without rotations replace one that has some." }
+
+    ScheduleResponse:
+      type: object
+      properties:
+        message: { type: string }
+        schedule: { "$ref": "#/components/schemas/Schedule" }
 
     # ── Healthchecks ────────────────────────────────────────────────────────────
 
@@ -2243,6 +2485,183 @@ paths:
           description: Not found
 
   # ── SSO connections ───────────────────────────────────────────────────────────
+
+  /v2/escalation-policies:
+    get:
+      operationId: listEscalationPolicies
+      summary: List the escalation policies of the API key's project
+      tags: [escalation-policies]
+      responses:
+        "200":
+          description: Every policy, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  escalation_policies:
+                    type: array
+                    items: { "$ref": "#/components/schemas/EscalationPolicyV2" }
+        "401":
+          description: Unauthorized
+    post:
+      operationId: createEscalationPolicy
+      summary: Create an escalation policy
+      tags: [escalation-policies]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { "$ref": "#/components/schemas/CreateEscalationPolicyRequest" }
+      responses:
+        "201":
+          description: Policy created
+          content:
+            application/json:
+              schema: { "$ref": "#/components/schemas/EscalationPolicyV2Response" }
+        "400":
+          description: Invalid body, or a target not found in the project
+        "401":
+          description: Unauthorized
+
+  /v2/escalation-policies/{uuid}:
+    parameters:
+      - name: uuid
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: getEscalationPolicy
+      summary: Get an escalation policy
+      tags: [escalation-policies]
+      responses:
+        "200":
+          description: Policy details
+          content:
+            application/json:
+              schema: { "$ref": "#/components/schemas/EscalationPolicyV2Response" }
+        "404":
+          description: Not found
+    put:
+      operationId: updateEscalationPolicy
+      summary: Update an escalation policy
+      tags: [escalation-policies]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { "$ref": "#/components/schemas/UpdateEscalationPolicyRequest" }
+      responses:
+        "200":
+          description: Policy updated
+          content:
+            application/json:
+              schema: { "$ref": "#/components/schemas/EscalationPolicyV2Response" }
+        "400":
+          description: Invalid body
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteEscalationPolicy
+      summary: Delete an escalation policy
+      tags: [escalation-policies]
+      parameters:
+        - name: force
+          in: query
+          required: false
+          schema: { type: boolean }
+          description: Delete a policy still in use; its monitors then alert the whole team.
+      responses:
+        "200":
+          description: Deleted
+        "404":
+          description: Not found
+        "409":
+          description: policy_in_use (monitors, healthchecks or agents are linked) without force=true
+
+  /v2/schedules:
+    get:
+      operationId: listSchedules
+      summary: List the on-call schedules of the API key's project
+      tags: [schedules]
+      responses:
+        "200":
+          description: Every schedule, newest first, with rotation members
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  schedules:
+                    type: array
+                    items: { "$ref": "#/components/schemas/Schedule" }
+    post:
+      operationId: createSchedule
+      summary: Create an on-call schedule
+      tags: [schedules]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { "$ref": "#/components/schemas/CreateScheduleRequest" }
+      responses:
+        "201":
+          description: Schedule created
+          content:
+            application/json:
+              schema: { "$ref": "#/components/schemas/ScheduleResponse" }
+        "400":
+          description: Missing name or config, or an invalid config (details lists the reasons)
+
+  /v2/schedules/{uuid}:
+    parameters:
+      - name: uuid
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: getSchedule
+      summary: Get an on-call schedule, with its revision
+      tags: [schedules]
+      responses:
+        "200":
+          description: Schedule details
+          content:
+            application/json:
+              schema: { "$ref": "#/components/schemas/ScheduleResponse" }
+        "404":
+          description: Not found
+    post:
+      operationId: updateSchedule
+      summary: Update an on-call schedule (POST, as the dashboard)
+      tags: [schedules]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { "$ref": "#/components/schemas/UpdateScheduleRequest" }
+      responses:
+        "200":
+          description: Schedule updated
+          content:
+            application/json:
+              schema: { "$ref": "#/components/schemas/ScheduleResponse" }
+        "400":
+          description: Invalid config, or schedule_would_empty
+        "404":
+          description: Not found
+        "409":
+          description: schedule_conflict (the schedule moved since expectedRevision)
+    delete:
+      operationId: deleteSchedule
+      summary: Delete an on-call schedule
+      description: The schedule is also removed from the escalation policies that alert it.
+      tags: [schedules]
+      responses:
+        "200":
+          description: Deleted
+        "404":
+          description: Not found
 
   /v2/sso-connections:
     get:

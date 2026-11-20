@@ -288,7 +288,36 @@ func TestSchemaContract_SpecFieldsMatchGoTypes(t *testing.T) {
 				"status", "ssl_expiration", "escalation_policy",
 				"ip_version", "ssl_alert_days", "ssl_reminders",
 				"ssl_notify_on_change", "domain_alert_days", "domain_expiration",
+				"script", "env_variables",
 			},
+		},
+		{
+			schema: "EscalationPolicyV2",
+			fields: []string{"uuid", "name", "steps", "grouped_alerts_window", "monitor_count", "created_at", "quiet_hours"},
+		},
+		{
+			schema: "EscalationPolicyStep",
+			fields: []string{"uuid", "wait_before", "targets"},
+		},
+		{
+			schema: "EscalationTarget",
+			fields: []string{"type", "uuid", "method", "value"},
+		},
+		{
+			schema: "Schedule",
+			fields: []string{"uuid", "projectUuid", "name", "config", "escalationPolicies", "createdAt", "updatedAt", "revision"},
+		},
+		{
+			schema: "ScheduleRotation",
+			fields: []string{
+				"id", "uuid", "name", "users", "orphanedUsers", "startDate", "handoffTime",
+				"concurrentShifts", "rotationType", "intervalInDays", "customInterval",
+				"customUnit", "timezone", "timeRestrictions", "overrides",
+			},
+		},
+		{
+			schema: "ScheduleOverride",
+			fields: []string{"date", "type", "user", "timeRanges"},
 		},
 		{
 			schema: "Healthcheck",

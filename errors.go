@@ -6,7 +6,9 @@ package hyperping
 import (
 	"errors"
 	"fmt"
+	"net/http"
 	"regexp"
+	"strings"
 
 	"github.com/sony/gobreaker"
 )
@@ -54,6 +56,18 @@ func (e *APIError) Error() string {
 	}
 
 	if len(e.Details) > 0 {
+		// Sentences without a field (/v2/schedules) are the reasons themselves.
+		var sentences []string
+		for _, d := range e.Details {
+			if d.Field != "" || d.Message == "" {
+				sentences = nil
+				break
+			}
+			sentences = append(sentences, sanitizeMessage(d.Message))
+		}
+		if len(sentences) > 0 {
+			return fmt.Sprintf("API error (status %d): %s: %s", e.StatusCode, sanitized, strings.Join(sentences, "; "))
+		}
 		return fmt.Sprintf("API error (status %d): %s - %d validation errors", e.StatusCode, sanitized, len(e.Details))
 	}
 	return fmt.Sprintf("API error (status %d): %s", e.StatusCode, sanitized)
@@ -230,6 +244,14 @@ func IsRateLimited(err error) bool {
 // IsValidation checks if an error is a validation error.
 func IsValidation(err error) bool {
 	return errors.Is(err, ErrValidation)
+}
+
+// IsConflict checks if an error is an HTTP 409 Conflict from the API: an
+// escalation policy still in use (policy_in_use), a schedule changed since the
+// revision a write was built on (schedule_conflict), a duplicate external_id.
+func IsConflict(err error) bool {
+	var apiErr *APIError
+	return errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusConflict
 }
 
 // IsServerError checks if an error is a server error.

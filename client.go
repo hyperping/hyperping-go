@@ -635,9 +635,9 @@ func (c *Client) parseErrorResponse(statusCode int, headers http.Header, body []
 
 	// Try to parse error body
 	var errResp struct {
-		Error   string             `json:"error"`
-		Message string             `json:"message"`
-		Details []ValidationDetail `json:"details"`
+		Error   string          `json:"error"`
+		Message string          `json:"message"`
+		Details json.RawMessage `json:"details"`
 	}
 
 	if err := json.Unmarshal(body, &errResp); err == nil {
@@ -647,7 +647,7 @@ func (c *Client) parseErrorResponse(statusCode int, headers http.Header, body []
 		if errResp.Message != "" && errResp.Message != errResp.Error {
 			apiErr.Message = errResp.Message
 		}
-		apiErr.Details = errResp.Details
+		apiErr.Details = parseErrorDetails(errResp.Details)
 	}
 
 	switch statusCode {
@@ -662,6 +662,28 @@ func (c *Client) parseErrorResponse(statusCode int, headers http.Header, body []
 	default:
 		return apiErr
 	}
+}
+
+// parseErrorDetails reads the details of an error body: field-level objects
+// ({"field","message"}), or plain sentences as /v2/schedules sends them
+// (["Rotation 1: Name is required"]), which become details without a field.
+func parseErrorDetails(raw json.RawMessage) []ValidationDetail {
+	if len(raw) == 0 {
+		return nil
+	}
+	var details []ValidationDetail
+	if err := json.Unmarshal(raw, &details); err == nil {
+		return details
+	}
+	var sentences []string
+	if err := json.Unmarshal(raw, &sentences); err == nil {
+		details = make([]ValidationDetail, 0, len(sentences))
+		for _, sentence := range sentences {
+			details = append(details, ValidationDetail{Message: sentence})
+		}
+		return details
+	}
+	return nil
 }
 
 // maxRetryAfterSeconds is the maximum Retry-After value we honour (10 minutes).

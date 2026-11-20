@@ -96,6 +96,9 @@ func (c *Client) UpdateMonitor(ctx context.Context, id string, req UpdateMonitor
 	if err := ValidateResourceID(id); err != nil {
 		return nil, fmt.Errorf("UpdateMonitor: %w", err)
 	}
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("UpdateMonitor: %w", err)
+	}
 
 	var monitor Monitor
 	path := fmt.Sprintf("%s/%s", MonitorsBasePath, id)

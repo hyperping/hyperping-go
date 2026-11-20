@@ -33,6 +33,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   config type keeps the keys it does not model (`Extra`), so a read followed by
   a write loses nothing the dashboard stored. `ScheduleConfig.Normalized()`
   presents a legacy single-rotation config as one rotation.
+- **Team members, REST** (`/v2/team-members`): `ListTeamMembers`,
+  `GetTeamMember`, `InviteTeamMember` (email, role, `AllowSeatPurchase`),
+  `UpdateTeamMember` (role) and `RemoveTeamMember` (returns the
+  `AffectedSchedule`s whose rotations lost the member), with `TeamMemberV2`.
+  `AssignableTeamMemberRoles` (never owner) and `SeatFreeTeamMemberRoles`. The
+  MCP `TeamMember` type and `MCPClient.ListTeamMembers` are unchanged.
+- **Alert integrations, REST** (`/v2/integrations`): `ListIntegrations`,
+  `GetIntegration`, `CreateIntegration`, `UpdateIntegration` and
+  `DeleteIntegration`, with `IntegrationV2` (no secret: `HasSecret`),
+  `IntegrationSettings`, `JSMSettings`, `WritableIntegrationTypes`,
+  `DashboardIntegrationTypes` (Slack, Intercom, Zendesk, banner: read, rename,
+  delete only) and `UpdateIntegrationRequest.ValidateFor(type)`. The MCP
+  `Integration` type is unchanged.
+- **Project settings, REST** (`/v2/project`): `GetProjectSettings` and
+  `UpdateProjectSettings`, with `ProjectSettings`, `ProjectMonitorDefaults`,
+  `ProjectBusinessHours`, `BusinessDay`, `BusinessHourRange`. The update request
+  sends only the fields set; `ClearMonitorDefaults` and `ClearBusinessHours`
+  send null, an empty string clears a text setting.
+- `TeamMemberAPI`, `IntegrationAPI` and `ProjectSettingsAPI` interfaces, part of
+  `HyperpingAPI`; `TeamMembersBasePath`, `IntegrationsBasePath`, `ProjectBasePath`.
 - `EscalationPolicyAPI` and `ScheduleAPI` interfaces, now part of `HyperpingAPI`.
 - `IsConflict(err)` for HTTP 409 (policy in use, schedule changed since its
   revision, duplicate external_id).

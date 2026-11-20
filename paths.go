@@ -15,6 +15,9 @@ const (
 	// IncidentsBasePath is the base path for incident endpoints (v3).
 	IncidentsBasePath = "/v3/incidents"
 
+	// IntegrationsBasePath is the base path for alert integration endpoints (v2).
+	IntegrationsBasePath = "/v2/integrations"
+
 	// MaintenanceBasePath is the base path for maintenance window endpoints (v1).
 	MaintenanceBasePath = "/v1/maintenance-windows"
 
@@ -23,6 +26,9 @@ const (
 
 	// OutagesBasePath is the base path for outage endpoints (v2).
 	OutagesBasePath = "/v2/outages"
+
+	// ProjectBasePath is the path of the API key's project settings (v2).
+	ProjectBasePath = "/v2/project"
 
 	// ReportsBasePath is the base path for report endpoints (v2).
 	ReportsBasePath = "/v2/reporting/monitor-reports"
@@ -35,4 +41,7 @@ const (
 
 	// StatuspagesBasePath is the base path for status page endpoints (v2).
 	StatuspagesBasePath = "/v2/statuspages"
+
+	// TeamMembersBasePath is the base path for team member endpoints (v2).
+	TeamMembersBasePath = "/v2/team-members"
 )

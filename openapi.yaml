@@ -39,6 +39,12 @@ tags:
     description: Who is alerted, in which order (REST)
   - name: schedules
     description: On-call schedules (rotations, time restrictions, overrides)
+  - name: team-members
+    description: Members of the project, invitations and roles (REST)
+  - name: integrations
+    description: Alert integrations, without their secrets (REST)
+  - name: project
+    description: Settings of the API key's project (REST)
   - name: mcp
     description: MCP JSON-RPC 2.0 tool dispatch
 
@@ -366,6 +372,200 @@ components:
       properties:
         message: { type: string }
         escalation_policy: { "$ref": "#/components/schemas/EscalationPolicyV2" }
+
+    # ── Team members (REST) ────────────────────────────────────────────────────
+
+    TeamMemberV2:
+      type: object
+      properties:
+        uuid: { type: string, description: "usr_…" }
+        email: { type: string }
+        name: { type: [string, "null"], description: Null while the invitation is pending. }
+        role: { type: string, enum: [owner, admin, billing, member, viewer] }
+        status: { type: string, enum: [active, invited] }
+        is_project_owner: { type: boolean }
+        created_at: { type: [string, "null"] }
+
+    InviteTeamMemberRequest:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, maxLength: 254 }
+        role:
+          type: string
+          enum: [admin, billing, member, viewer]
+          description: Defaults to member. owner cannot be given with an API key.
+        allow_seat_purchase:
+          type: boolean
+          description: Accept adding a paid seat when the plan has none left (402 seat_purchase_required otherwise).
+
+    UpdateTeamMemberRequest:
+      type: object
+      required: [role]
+      properties:
+        role: { type: string, enum: [admin, billing, member, viewer] }
+
+    TeamMemberV2Response:
+      type: object
+      properties:
+        message: { type: string }
+        team_member: { "$ref": "#/components/schemas/TeamMemberV2" }
+
+    # ── Alert integrations (REST) ──────────────────────────────────────────────
+
+    IntegrationV2:
+      type: object
+      description: Never holds a secret; has_secret says whether one is stored.
+      properties:
+        uuid: { type: string }
+        type:
+          type: string
+          enum: [webhook, discord, teams, googlechat, telegram, pagerduty, opsgenie, jsm, slack, intercom, zendesk, banner]
+        name: { type: [string, "null"] }
+        region: { type: [string, "null"], enum: [na, eu, null], description: pagerduty and opsgenie only. }
+        connected: { type: boolean }
+        has_secret: { type: boolean }
+        disconnected_at: { type: [string, "null"] }
+        disconnected_reason: { type: [string, "null"] }
+        settings: { "$ref": "#/components/schemas/IntegrationSettings" }
+        managed_in_dashboard:
+          type: boolean
+          description: slack, intercom, zendesk and banner are connected from the dashboard; the API reads, renames and deletes them.
+        created_by: { type: [string, "null"] }
+        created_at: { type: [string, "null"] }
+
+    IntegrationSettings:
+      type: object
+      description: The keys of the integration's type only (jsm, slack, or the status page of an extension).
+      properties:
+        cloud_id: { type: [string, "null"] }
+        email: { type: [string, "null"] }
+        atlassian_site: { type: [string, "null"] }
+        responder_team_ids: { type: array, items: { type: string } }
+        channel_name: { type: [string, "null"] }
+        team_name: { type: [string, "null"] }
+        status_page: { type: [string, "null"] }
+
+    JSMSettings:
+      type: object
+      required: [cloud_id, email]
+      properties:
+        cloud_id: { type: string }
+        email: { type: string }
+        atlassian_site: { type: string }
+        responder_team_ids: { type: array, maxItems: 20, items: { type: string } }
+
+    CreateIntegrationRequest:
+      type: object
+      required: [type, name, token]
+      properties:
+        type: { type: string, enum: [webhook, discord, teams, googlechat, telegram, pagerduty, opsgenie, jsm] }
+        name: { type: string, maxLength: 128 }
+        token:
+          type: string
+          maxLength: 1024
+          description: The secret (webhook URL, Telegram chat id, integration key, Atlassian API token). Never returned.
+        region: { type: string, enum: [na, eu], description: pagerduty and opsgenie only. }
+        settings: { "$ref": "#/components/schemas/JSMSettings" }
+
+    UpdateIntegrationRequest:
+      type: object
+      description: Every key optional (absent = unchanged); type cannot change. A dashboard-managed integration only takes name.
+      properties:
+        name: { type: string, maxLength: 128 }
+        token: { type: string, maxLength: 1024 }
+        region: { type: string, enum: [na, eu] }
+        settings: { "$ref": "#/components/schemas/JSMSettings" }
+
+    IntegrationV2Response:
+      type: object
+      properties:
+        message: { type: string }
+        integration: { "$ref": "#/components/schemas/IntegrationV2" }
+
+    # ── Project settings (REST) ────────────────────────────────────────────────
+
+    ProjectSettings:
+      type: object
+      properties:
+        uuid: { type: string }
+        name: { type: string }
+        description: { type: [string, "null"] }
+        incident_prefix: { type: [string, "null"] }
+        grouped_alerts_window: { type: integer, minimum: 0, maximum: 3600, description: Seconds (0 = off). }
+        monitor_defaults:
+          oneOf:
+            - { "$ref": "#/components/schemas/ProjectMonitorDefaults" }
+            - { type: "null" }
+        timezone: { type: [string, "null"] }
+        business_hours:
+          oneOf:
+            - { "$ref": "#/components/schemas/ProjectBusinessHours" }
+            - { type: "null" }
+        default_incident_severity: { type: [string, "null"], enum: [critical, major, minor, null] }
+        created_at: { type: [string, "null"] }
+
+    ProjectMonitorDefaults:
+      type: object
+      properties:
+        escalation_policy: { type: [string, "null"] }
+        regions: { type: [array, "null"], items: { type: string } }
+        frequency: { type: [integer, "null"] }
+
+    ProjectBusinessHours:
+      type: object
+      description: One entry per day; reads always hold the seven days.
+      properties:
+        monday: { "$ref": "#/components/schemas/BusinessDay" }
+        tuesday: { "$ref": "#/components/schemas/BusinessDay" }
+        wednesday: { "$ref": "#/components/schemas/BusinessDay" }
+        thursday: { "$ref": "#/components/schemas/BusinessDay" }
+        friday: { "$ref": "#/components/schemas/BusinessDay" }
+        saturday: { "$ref": "#/components/schemas/BusinessDay" }
+        sunday: { "$ref": "#/components/schemas/BusinessDay" }
+
+    BusinessDay:
+      type: object
+      required: [enabled]
+      properties:
+        enabled: { type: boolean }
+        ranges:
+          type: array
+          maxItems: 4
+          items:
+            type: object
+            required: [start, end]
+            properties:
+              start: { type: string, pattern: "^([01]\\d|2[0-3]):[0-5]\\d$" }
+              end: { type: string, pattern: "^([01]\\d|2[0-3]):[0-5]\\d$" }
+
+    UpdateProjectSettingsRequest:
+      type: object
+      description: >-
+        Any key of a GET body (uuid and created_at are ignored); absent = unchanged, null clears
+        (except name). timezone, business_hours and default_incident_severity need project hours
+        enabled (403 feature_not_enabled).
+      properties:
+        name: { type: string, maxLength: 255 }
+        description: { type: [string, "null"], maxLength: 280 }
+        incident_prefix: { type: [string, "null"] }
+        grouped_alerts_window: { type: integer, minimum: 0, maximum: 3600 }
+        monitor_defaults:
+          oneOf:
+            - { "$ref": "#/components/schemas/ProjectMonitorDefaults" }
+            - { type: "null" }
+        timezone: { type: [string, "null"] }
+        business_hours:
+          oneOf:
+            - { "$ref": "#/components/schemas/ProjectBusinessHours" }
+            - { type: "null" }
+        default_incident_severity: { type: [string, "null"], enum: [critical, major, minor, null] }
+
+    ProjectSettingsResponse:
+      type: object
+      properties:
+        message: { type: string }
+        project: { "$ref": "#/components/schemas/ProjectSettings" }
 
     # ── On-call schedules (REST) ───────────────────────────────────────────────
 
@@ -2662,6 +2862,228 @@ paths:
           description: Deleted
         "404":
           description: Not found
+
+  /v2/team-members:
+    get:
+      operationId: listTeamMembers
+      summary: List the members of the API key's project, pending invitations included
+      tags: [team-members]
+      responses:
+        "200":
+          description: Every member
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  team_members:
+                    type: array
+                    items: { "$ref": "#/components/schemas/TeamMemberV2" }
+        "401":
+          description: Unauthorized
+    post:
+      operationId: inviteTeamMember
+      summary: Invite someone to the project by email
+      tags: [team-members]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { "$ref": "#/components/schemas/InviteTeamMemberRequest" }
+      responses:
+        "201":
+          description: Invitation sent; the pending member
+          content:
+            application/json:
+              schema: { "$ref": "#/components/schemas/TeamMemberV2Response" }
+        "402":
+          description: seat_purchase_required (send allow_seat_purchase) or seat_limit_reached
+        "403":
+          description: Read-only key, owner_role_not_assignable, or a dashboard role rule
+        "409":
+          description: already_member (pending invitations included)
+        "422":
+          description: Invalid body
+
+  /v2/team-members/{uuid}:
+    parameters:
+      - name: uuid
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: getTeamMember
+      summary: Get a member of the project
+      tags: [team-members]
+      responses:
+        "200":
+          description: The member
+          content:
+            application/json:
+              schema: { "$ref": "#/components/schemas/TeamMemberV2Response" }
+        "404":
+          description: Not found
+    put:
+      operationId: updateTeamMember
+      summary: Change a member's role
+      tags: [team-members]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { "$ref": "#/components/schemas/UpdateTeamMemberRequest" }
+      responses:
+        "200":
+          description: Updated (the same role is a no-op)
+          content:
+            application/json:
+              schema: { "$ref": "#/components/schemas/TeamMemberV2Response" }
+        "403":
+          description: owner_protected or owner_role_not_assignable
+        "404":
+          description: Not found
+    delete:
+      operationId: removeTeamMember
+      summary: Remove a member from the project (a pending invitation is withdrawn)
+      tags: [team-members]
+      responses:
+        "200":
+          description: Removed; the schedules whose rotations lost them
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  affected_schedules:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        uuid: { type: string }
+                        name: { type: string }
+        "403":
+          description: owner_protected
+        "404":
+          description: Not found
+
+  /v2/integrations:
+    get:
+      operationId: listIntegrations
+      summary: List the alert integrations of the API key's project, without secrets
+      tags: [integrations]
+      responses:
+        "200":
+          description: Every integration, oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  integrations:
+                    type: array
+                    items: { "$ref": "#/components/schemas/IntegrationV2" }
+        "401":
+          description: Unauthorized
+    post:
+      operationId: createIntegration
+      summary: Create an integration (types the dashboard creates from a form, without OAuth)
+      tags: [integrations]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { "$ref": "#/components/schemas/CreateIntegrationRequest" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { "$ref": "#/components/schemas/IntegrationV2Response" }
+        "403":
+          description: Read-only key, or plan_upgrade_required
+        "422":
+          description: Invalid body, or managed_in_dashboard (slack, intercom, zendesk, banner)
+
+  /v2/integrations/{uuid}:
+    parameters:
+      - name: uuid
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: getIntegration
+      summary: Get an integration, without its secret
+      tags: [integrations]
+      responses:
+        "200":
+          description: The integration
+          content:
+            application/json:
+              schema: { "$ref": "#/components/schemas/IntegrationV2Response" }
+        "404":
+          description: Not found
+    put:
+      operationId: updateIntegration
+      summary: Update an integration
+      tags: [integrations]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { "$ref": "#/components/schemas/UpdateIntegrationRequest" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { "$ref": "#/components/schemas/IntegrationV2Response" }
+        "404":
+          description: Not found
+        "422":
+          description: Invalid body, type changed, or managed_in_dashboard
+    delete:
+      operationId: deleteIntegration
+      summary: Delete an integration (also taken out of the escalation policies)
+      tags: [integrations]
+      responses:
+        "200":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /v2/project:
+    get:
+      operationId: getProjectSettings
+      summary: Get the settings of the API key's project
+      tags: [project]
+      responses:
+        "200":
+          description: The project's settings
+          content:
+            application/json:
+              schema: { "$ref": "#/components/schemas/ProjectSettingsResponse" }
+    put:
+      operationId: updateProjectSettings
+      summary: Update the settings of the API key's project
+      tags: [project]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { "$ref": "#/components/schemas/UpdateProjectSettingsRequest" }
+      responses:
+        "200":
+          description: Updated (a GET body sent back unchanged is a no-op)
+          content:
+            application/json:
+              schema: { "$ref": "#/components/schemas/ProjectSettingsResponse" }
+        "403":
+          description: Read-only key, a dashboard role rule, or feature_not_enabled (project hours)
+        "409":
+          description: prefix_taken
+        "422":
+          description: Invalid body
 
   /v2/sso-connections:
     get:

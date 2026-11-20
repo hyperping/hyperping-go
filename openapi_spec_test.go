@@ -76,8 +76,14 @@ func TestOASSpec_AllClientOperationsPresent(t *testing.T) {
 		"updateEscalationPolicy", "deleteEscalationPolicy",
 		// on-call schedules
 		"listSchedules", "createSchedule", "getSchedule", "updateSchedule", "deleteSchedule",
+		// team members
+		"listTeamMembers", "inviteTeamMember", "getTeamMember", "updateTeamMember", "removeTeamMember",
+		// integrations (REST)
+		"listIntegrations", "createIntegration", "getIntegration", "updateIntegration", "deleteIntegration",
+		// project settings
+		"getProjectSettings", "updateProjectSettings",
 	}
-	require.Len(t, expectedIDs, 57)
+	require.Len(t, expectedIDs, 69)
 
 	spec := readOASSpec(t)
 	paths, ok := spec["paths"].(map[string]any)
@@ -237,6 +243,11 @@ func TestOASSpec_NullableFieldsUseTupleType(t *testing.T) {
 		{"StatusPage", "hostname"},
 		{"SSOConnection", "issuer"},
 		{"SSOConnection", "client_id"},
+		{"TeamMemberV2", "name"},
+		{"IntegrationV2", "region"},
+		{"IntegrationV2", "disconnected_at"},
+		{"ProjectSettings", "incident_prefix"},
+		{"ProjectSettings", "timezone"},
 	}
 
 	for _, tc := range cases {

@@ -121,6 +121,33 @@ type ScheduleAPI interface {
 	DeleteSchedule(ctx context.Context, uuid string) error
 }
 
+// TeamMemberAPI defines the interface for team member operations
+// (REST, /v2/team-members).
+type TeamMemberAPI interface {
+	ListTeamMembers(ctx context.Context) ([]TeamMemberV2, error)
+	GetTeamMember(ctx context.Context, uuid string) (*TeamMemberV2, error)
+	InviteTeamMember(ctx context.Context, req InviteTeamMemberRequest) (*TeamMemberV2, error)
+	UpdateTeamMember(ctx context.Context, uuid string, req UpdateTeamMemberRequest) (*TeamMemberV2, error)
+	RemoveTeamMember(ctx context.Context, uuid string) ([]AffectedSchedule, error)
+}
+
+// IntegrationAPI defines the interface for alert integration operations
+// (REST, /v2/integrations).
+type IntegrationAPI interface {
+	ListIntegrations(ctx context.Context) ([]IntegrationV2, error)
+	GetIntegration(ctx context.Context, uuid string) (*IntegrationV2, error)
+	CreateIntegration(ctx context.Context, req CreateIntegrationRequest) (*IntegrationV2, error)
+	UpdateIntegration(ctx context.Context, uuid string, req UpdateIntegrationRequest) (*IntegrationV2, error)
+	DeleteIntegration(ctx context.Context, uuid string) error
+}
+
+// ProjectSettingsAPI defines the interface for the API key's project
+// settings (REST, /v2/project).
+type ProjectSettingsAPI interface {
+	GetProjectSettings(ctx context.Context) (*ProjectSettings, error)
+	UpdateProjectSettings(ctx context.Context, req UpdateProjectSettingsRequest) (*ProjectSettings, error)
+}
+
 // HyperpingAPI combines all API interfaces for the Hyperping client.
 // This is the primary interface used by the provider resources.
 type HyperpingAPI interface {
@@ -134,6 +161,9 @@ type HyperpingAPI interface {
 	SSOConnectionAPI
 	EscalationPolicyAPI
 	ScheduleAPI
+	TeamMemberAPI
+	IntegrationAPI
+	ProjectSettingsAPI
 }
 
 // Ensure Client implements HyperpingAPI at compile time.

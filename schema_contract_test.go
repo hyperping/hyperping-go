@@ -320,6 +320,32 @@ func TestSchemaContract_SpecFieldsMatchGoTypes(t *testing.T) {
 			fields: []string{"date", "type", "user", "timeRanges"},
 		},
 		{
+			schema: "TeamMemberV2",
+			fields: []string{"uuid", "email", "name", "role", "status", "is_project_owner", "created_at"},
+		},
+		{
+			schema: "IntegrationV2",
+			fields: []string{
+				"uuid", "type", "name", "region", "connected", "has_secret", "disconnected_at",
+				"disconnected_reason", "settings", "managed_in_dashboard", "created_by", "created_at",
+			},
+		},
+		{
+			schema: "IntegrationSettings",
+			fields: []string{"cloud_id", "email", "atlassian_site", "responder_team_ids", "channel_name", "team_name", "status_page"},
+		},
+		{
+			schema: "ProjectSettings",
+			fields: []string{
+				"uuid", "name", "description", "incident_prefix", "grouped_alerts_window", "monitor_defaults",
+				"timezone", "business_hours", "default_incident_severity", "created_at",
+			},
+		},
+		{
+			schema: "ProjectMonitorDefaults",
+			fields: []string{"escalation_policy", "regions", "frequency"},
+		},
+		{
 			schema: "Healthcheck",
 			fields: []string{
 				"uuid", "publicUuid", "name", "pingUrl", "cron", "timezone", "tz",

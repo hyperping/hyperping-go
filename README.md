@@ -19,6 +19,8 @@ go get github.com/hyperping/hyperping-go@latest
 
 ## Usage
 
+Set `HYPERPING_API_KEY` to a project API key in your environment to list the project’s monitors.
+
 ```go
 package main
 
@@ -26,12 +28,13 @@ import (
     "context"
     "fmt"
     "log"
+    "os"
 
     hyperping "github.com/hyperping/hyperping-go"
 )
 
 func main() {
-    client := hyperping.NewClient("sk_your_api_key")
+    client := hyperping.NewClient(os.Getenv("HYPERPING_API_KEY"))
 
     monitors, err := client.ListMonitors(context.Background())
     if err != nil {
@@ -39,7 +42,7 @@ func main() {
     }
 
     for _, m := range monitors {
-        fmt.Printf("%s: down=%v\n", m.Name, m.Down)
+        fmt.Printf("%s: paused=%t\n", m.Name, m.Paused)
     }
 }
 ```

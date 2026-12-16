@@ -10,6 +10,7 @@ package hyperping
 // Incident represents a Hyperping incident.
 // API: GET /v3/incidents, GET /v3/incidents/{uuid}
 type Incident struct {
+	CreatedUpdateUUID  string           `json:"created_update_uuid,omitempty"`
 	UUID               string           `json:"uuid"`
 	Date               string           `json:"date,omitempty"`
 	Title              LocalizedText    `json:"title"`
@@ -31,6 +32,7 @@ type IncidentUpdate struct {
 // CreateIncidentRequest represents a request to create an incident.
 // API: POST /v3/incidents
 type CreateIncidentRequest struct {
+	NotifySubscribers  *bool                      `json:"notifySubscribers,omitempty"`
 	Title              LocalizedText              `json:"title"`
 	Text               LocalizedText              `json:"text"`
 	Type               string                     `json:"type"`
@@ -54,6 +56,8 @@ func (r CreateIncidentRequest) Validate() error {
 // UpdateIncidentRequest represents a request to update an incident.
 // API: PUT /v3/incidents/{uuid}
 type UpdateIncidentRequest struct {
+	Date               *string                    `json:"date,omitempty"`
+	TextUpdateUUID     string                     `json:"text_update_uuid,omitempty"`
 	Title              *LocalizedText             `json:"title,omitempty"`
 	Text               *LocalizedText             `json:"text,omitempty"`
 	Type               *string                    `json:"type,omitempty"`
@@ -65,7 +69,8 @@ type UpdateIncidentRequest struct {
 // AddIncidentUpdateRequest represents a request to add an update to an incident.
 // API: POST /v3/incidents/{uuid}/updates
 type AddIncidentUpdateRequest struct {
-	Text LocalizedText `json:"text"`
-	Type string        `json:"type"`
-	Date string        `json:"date"`
+	NotifySubscribers *bool         `json:"notifySubscribers,omitempty"`
+	Text              LocalizedText `json:"text"`
+	Type              string        `json:"type"`
+	Date              string        `json:"date"`
 }

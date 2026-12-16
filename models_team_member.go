@@ -97,7 +97,8 @@ func (r InviteTeamMemberRequest) Validate() error {
 
 // UpdateTeamMemberRequest changes a member's role.
 type UpdateTeamMemberRequest struct {
-	Role string `json:"role"`
+	AllowSeatPurchase *bool  `json:"allow_seat_purchase,omitempty"`
+	Role              string `json:"role"`
 }
 
 // Validate checks the request before it is sent.

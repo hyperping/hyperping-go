@@ -276,7 +276,7 @@ type HyperpingRateLimitError struct {
 }
 
 func (e *HyperpingRateLimitError) Error() string { return e.apiError.Error() }
-func (e *HyperpingRateLimitError) Unwrap() error  { return e.apiError }
+func (e *HyperpingRateLimitError) Unwrap() error { return e.apiError }
 
 // HyperpingAuthError is returned when the API responds with 401 Unauthorized or 403 Forbidden.
 // RequestID is the X-Request-Id from the response header.
@@ -286,7 +286,7 @@ type HyperpingAuthError struct {
 }
 
 func (e *HyperpingAuthError) Error() string { return e.apiError.Error() }
-func (e *HyperpingAuthError) Unwrap() error  { return e.apiError }
+func (e *HyperpingAuthError) Unwrap() error { return e.apiError }
 
 // HyperpingNotFoundError is returned when the API responds with 404 Not Found.
 // RequestID is the X-Request-Id from the response header.
@@ -296,7 +296,7 @@ type HyperpingNotFoundError struct {
 }
 
 func (e *HyperpingNotFoundError) Error() string { return e.apiError.Error() }
-func (e *HyperpingNotFoundError) Unwrap() error  { return e.apiError }
+func (e *HyperpingNotFoundError) Unwrap() error { return e.apiError }
 
 // HyperpingValidationError is returned when the API responds with 400 Bad Request
 // or 422 Unprocessable Entity. RequestID is the X-Request-Id from the response header.
@@ -308,4 +308,4 @@ type HyperpingValidationError struct {
 }
 
 func (e *HyperpingValidationError) Error() string { return e.apiError.Error() }
-func (e *HyperpingValidationError) Unwrap() error  { return e.apiError }
+func (e *HyperpingValidationError) Unwrap() error { return e.apiError }

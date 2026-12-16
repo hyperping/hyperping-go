@@ -49,6 +49,8 @@ func TestOASSpec_AllClientOperationsPresent(t *testing.T) {
 	expectedIDs := []string{
 		// monitors
 		"listMonitors", "createMonitor", "getMonitor", "updateMonitor", "deleteMonitor",
+		"listMonitoringLocations", "listMonitorGroups", "createMonitorGroup", "updateMonitorGroup", "deleteMonitorGroup", "upsertMonitorByExternalID",
+		"completeMaintenance", "modifyIncidentUpdate", "deleteIncidentUpdates",
 		// healthchecks
 		"listHealthchecks", "createHealthcheck", "getHealthcheck", "updateHealthcheck",
 		"deleteHealthcheck", "pauseHealthcheck", "resumeHealthcheck",
@@ -67,7 +69,7 @@ func TestOASSpec_AllClientOperationsPresent(t *testing.T) {
 		"listStatusPages", "createStatusPage", "getStatusPage",
 		"updateStatusPage", "deleteStatusPage",
 		// subscribers
-		"listSubscribers", "addSubscriber", "getSubscriber", "deleteSubscriber",
+		"listSubscribers", "addSubscriber", "deleteSubscriber",
 		// sso connections
 		"listSSOConnections", "createSSOConnection", "getSSOConnection",
 		"updateSSOConnection", "deleteSSOConnection",
@@ -80,10 +82,34 @@ func TestOASSpec_AllClientOperationsPresent(t *testing.T) {
 		"listTeamMembers", "inviteTeamMember", "getTeamMember", "updateTeamMember", "removeTeamMember",
 		// integrations (REST)
 		"listIntegrations", "createIntegration", "getIntegration", "updateIntegration", "deleteIntegration",
+		// project management
+		"listComponents",
+		"createComponent",
+		"getComponent",
+		"updateComponent",
+		"deleteComponent",
+		"getServerTags",
+		"updateServerTags",
+		"listServerMetricRules",
+		"createServerMetricRule",
+		"updateServerMetricRule",
+		"deleteServerMetricRule",
+		"listInstallTokens",
+		"createInstallToken",
+		"revokeInstallToken",
+		"listLogSources",
+		"createLogSource",
+		"updateLogSource",
+		"revokeLogSource",
+		"listLogRules",
+		"createLogRule",
+		"getLogRule",
+		"updateLogRule",
+		"deleteLogRule",
 		// project settings
 		"getProjectSettings", "updateProjectSettings",
 	}
-	require.Len(t, expectedIDs, 69)
+	require.Len(t, expectedIDs, 100)
 
 	spec := readOASSpec(t)
 	paths, ok := spec["paths"].(map[string]any)

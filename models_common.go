@@ -83,12 +83,12 @@ func localizedFields(text LocalizedText) []localizedField {
 	return []localizedField{
 		{"en", text.En}, {"fr", text.Fr}, {"de", text.De}, {"ru", text.Ru},
 		{"nl", text.Nl}, {"es", text.Es}, {"it", text.It}, {"pt", text.Pt},
-		{"ja", text.Ja}, {"zh", text.Zh},
+		{"ja", text.Ja}, {"zh", text.Zh}, {"pl", text.Pl}, {"sv", text.Sv},
 	}
 }
 
 // validateLocalizedText validates all non-empty locale fields of a LocalizedText value.
-// Iteration order is deterministic (en, fr, de, ru, nl, es, it, pt, ja, zh).
+// Iteration order is deterministic (en, fr, de, ru, nl, es, it, pt, ja, zh, pl, sv).
 func validateLocalizedText(prefix string, text LocalizedText, maxLen int) error {
 	for _, f := range localizedFields(text) {
 		if f.val != "" {
@@ -110,7 +110,7 @@ type RequestHeader struct {
 // LocalizedText represents text that can be localized in multiple languages.
 // Used for incident/maintenance titles and descriptions.
 // API format: {"en": "English text", "fr": "French text"}
-// Supports all AllowedLanguages: en, fr, de, ru, nl, es, it, pt, ja, zh.
+// Includes all status page languages and additional locales supported by the timeline API.
 type LocalizedText struct {
 	En string `json:"en,omitempty"`
 	Fr string `json:"fr,omitempty"`
@@ -122,6 +122,8 @@ type LocalizedText struct {
 	Pt string `json:"pt,omitempty"`
 	Ja string `json:"ja,omitempty"`
 	Zh string `json:"zh,omitempty"`
+	Pl string `json:"pl,omitempty"`
+	Sv string `json:"sv,omitempty"`
 }
 
 // =============================================================================

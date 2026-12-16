@@ -2,7 +2,7 @@ openapi: "3.1.0"
 
 info:
   title: Hyperping API
-  version: "2026-06-12"
+  version: "2026-12-16"
   description: >
     REST and MCP API for the Hyperping monitoring platform.
     All REST endpoints require Bearer token authentication.
@@ -45,6 +45,12 @@ tags:
     description: Alert integrations, without their secrets (REST)
   - name: project
     description: Settings of the API key's project (REST)
+  - name: components
+    description: Custom status page components
+  - name: servers
+    description: Server tags, installation tokens and metric rules
+  - name: logs
+    description: Log sources and alert rules
   - name: mcp
     description: MCP JSON-RPC 2.0 tool dispatch
 
@@ -64,6 +70,145 @@ components:
         - type: string
         - type: number
 
+    Component:
+      type: object
+      properties:
+        uuid: { type: string }
+        name: { type: string }
+        description: { type: string }
+    ComponentRequest:
+      type: object
+      properties:
+        name: { type: string }
+        description: { type: string }
+    ServerTags:
+      type: object
+      properties:
+        tags: { type: object, additionalProperties: { type: string } }
+    ServerMetricRule:
+      type: object
+      properties:
+        uuid: { type: string }
+        name: { type: string }
+        metric: { type: string }
+        threshold: { type: number }
+        durationSeconds: { type: integer }
+        enabled: { type: boolean }
+        policyUuid: { type: ["string", "null"] }
+    ServerMetricRuleRequest:
+      type: object
+      properties:
+        name: { type: string }
+        metric: { type: string }
+        threshold: { type: number }
+        durationSeconds: { type: integer }
+        enabled: { type: boolean }
+        policyUuid: { type: ["string", "null"] }
+    ServerMetricRules:
+      type: object
+      properties:
+        available: { type: boolean }
+        data: { type: array, items: { $ref: "#/components/schemas/ServerMetricRule" } }
+    ServerMetricRuleResponse:
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/ServerMetricRule" }
+    InstallTokenRequest:
+      type: object
+      properties:
+        name: { type: string }
+        default_display_name: { type: ["string", "null"] }
+        default_group_name: { type: ["string", "null"] }
+        default_policy_uuid: { type: ["string", "null"] }
+    InstallToken:
+      type: object
+      properties:
+        token_hash: { type: string }
+        install_token: { type: string }
+        name: { type: string }
+        default_display_name: { type: ["string", "null"] }
+        default_group_name: { type: ["string", "null"] }
+        default_policy_uuid: { type: ["string", "null"] }
+    InstallTokenList:
+      type: object
+      properties:
+        tokens: { type: array, items: { $ref: "#/components/schemas/InstallToken" } }
+    LogRule:
+      type: object
+      properties:
+        uuid: { type: string }
+        name: { type: string }
+        kind: { type: string }
+        query: { type: string }
+        source_uuid: { type: ["string", "null"] }
+        group_by: { type: string }
+        comparator: { type: string }
+        threshold: { type: number }
+        window_seconds: { type: integer }
+        enabled: { type: boolean }
+        escalation_policy_uuid: { type: ["string", "null"] }
+        severity: { type: ["string", "null"] }
+        spec: { type: ["object", "null"] }
+        no_data: { type: string }
+    LogRuleRequest:
+      type: object
+      properties:
+        name: { type: string }
+        kind: { type: string }
+        query: { type: string }
+        source_uuid: { type: ["string", "null"] }
+        group_by: { type: string }
+        comparator: { type: string }
+        threshold: { type: number }
+        window_seconds: { type: integer }
+        enabled: { type: boolean }
+        escalation_policy_uuid: { type: ["string", "null"] }
+        severity: { type: ["string", "null"] }
+        spec: { type: ["object", "null"] }
+        no_data: { type: string }
+    LogRuleResponse:
+      type: object
+      properties:
+        rule: { $ref: "#/components/schemas/LogRule" }
+    LogRuleList:
+      type: object
+      properties:
+        rules: { type: array, items: { $ref: "#/components/schemas/LogRule" } }
+    LogSource:
+      type: object
+      properties:
+        uuid: { type: string }
+        name: { type: string }
+        description: { type: string }
+        kind: { type: string }
+        platform: { type: string }
+        retention_days: { type: integer }
+        rate_limit: { anyOf: [{ $ref: "#/components/schemas/SourceRateLimit" }, { type: "null" }] }
+        revoked: { type: boolean }
+    SourceRateLimit:
+      type: object
+      properties:
+        rps: { type: integer }
+        bytes_per_s: { type: integer }
+    LogSourceRequest:
+      type: object
+      properties:
+        name: { type: string }
+        description: { type: string }
+        kind: { type: string }
+        platform: { type: string }
+        retention_days: { type: integer }
+        rate_limit: { anyOf: [{ $ref: "#/components/schemas/SourceRateLimit" }, { type: "null" }] }
+    LogSourceResponse:
+      type: object
+      properties:
+        source: { $ref: "#/components/schemas/LogSource" }
+        token: { type: string }
+    LogSourceList:
+      type: object
+      properties:
+        sources: { type: array, items: { $ref: "#/components/schemas/LogSource" } }
+
     LocalizedText:
       type: object
       description: A piece of text available in one or more languages.
@@ -78,6 +223,8 @@ components:
         pt: { type: string }
         ja: { type: string }
         zh: { type: string }
+        pl: { type: string }
+        sv: { type: string }
 
     RequestHeader:
       type: object
@@ -107,9 +254,25 @@ components:
       type: string
       description: Write-side escalation policy reference (plain UUID string).
 
+    MonitorGroup:
+      type: object
+      properties:
+        group_id: { type: integer, readOnly: true }
+        group_name: { type: string }
+        sort_order: { type: integer, minimum: 0 }
+
     Monitor:
       type: object
       properties:
+        group_id: { type: [integer, "null"] }
+        sort_order: { type: integer }
+        external_id: { type: [string, "null"] }
+        verify_ssl: { type: boolean }
+        double_check: { type: boolean }
+        repeat_every: { type: integer, minimum: 0, maximum: 60, description: "Minutes between repeated alerts, 0 disables repeats." }
+        default_severity: { type: ["string", "null"], description: "minor, major or critical. Empty or null clears the override." }
+        show_url: { type: boolean }
+        timeout: { type: integer }
         id: { type: integer }
         uuid: { type: string }
         name: { type: string }
@@ -174,6 +337,15 @@ components:
       type: object
       required: [name, url]
       properties:
+        group_id: { type: [integer, "null"] }
+        sort_order: { type: integer }
+        external_id: { type: [string, "null"] }
+        verify_ssl: { type: boolean }
+        double_check: { type: boolean }
+        repeat_every: { type: integer, minimum: 0, maximum: 60, description: "Minutes between repeated alerts, 0 disables repeats." }
+        default_severity: { type: ["string", "null"], description: "minor, major or critical. Empty or null clears the override." }
+        show_url: { type: boolean }
+        proxy: { type: [string, "null"], writeOnly: true }
         name: { type: string }
         url: { type: string }
         protocol:
@@ -228,6 +400,15 @@ components:
     UpdateMonitorRequest:
       type: object
       properties:
+        group_id: { type: [integer, "null"] }
+        sort_order: { type: integer }
+        external_id: { type: [string, "null"] }
+        verify_ssl: { type: boolean }
+        double_check: { type: boolean }
+        repeat_every: { type: integer, minimum: 0, maximum: 60, description: "Minutes between repeated alerts, 0 disables repeats." }
+        default_severity: { type: ["string", "null"], description: "minor, major or critical. Empty or null clears the override." }
+        show_url: { type: boolean }
+        proxy: { type: [string, "null"], writeOnly: true }
         name: { type: string }
         url: { type: string }
         protocol: { type: string }
@@ -326,6 +507,7 @@ components:
     EscalationPolicyV2:
       type: object
       properties:
+        stop_on_acknowledge: { type: boolean }
         uuid: { type: string }
         name: { type: string }
         steps:
@@ -346,6 +528,7 @@ components:
       type: object
       required: [name, steps]
       properties:
+        stop_on_acknowledge: { type: boolean }
         name: { type: string, maxLength: 255 }
         steps:
           type: array
@@ -359,6 +542,7 @@ components:
       type: object
       description: Every key optional; steps, when sent, replaces every step. A GET body sent back unchanged is a no-op.
       properties:
+        stop_on_acknowledge: { type: boolean }
         name: { type: string, maxLength: 255 }
         steps:
           type: array
@@ -403,6 +587,7 @@ components:
       type: object
       required: [role]
       properties:
+        allow_seat_purchase: { type: boolean }
         role: { type: string, enum: [admin, billing, member, viewer] }
 
     TeamMemberV2Response:
@@ -780,6 +965,7 @@ components:
     Incident:
       type: object
       properties:
+        created_update_uuid: { type: string }
         uuid: { type: string }
         date: { type: string }
         title: { "$ref": "#/components/schemas/LocalizedText" }
@@ -805,6 +991,7 @@ components:
       type: object
       required: [text, type]
       properties:
+        notifySubscribers: { type: boolean }
         text: { "$ref": "#/components/schemas/LocalizedText" }
         type:
           type: string
@@ -813,8 +1000,9 @@ components:
 
     CreateIncidentRequest:
       type: object
-      required: [title, text, type, statuspages]
+      required: [title, type]
       properties:
+        notifySubscribers: { type: boolean }
         title: { "$ref": "#/components/schemas/LocalizedText" }
         text: { "$ref": "#/components/schemas/LocalizedText" }
         type:
@@ -834,6 +1022,8 @@ components:
     UpdateIncidentRequest:
       type: object
       properties:
+        date: { type: string }
+        text_update_uuid: { type: string }
         title: { "$ref": "#/components/schemas/LocalizedText" }
         text: { "$ref": "#/components/schemas/LocalizedText" }
         type:
@@ -854,12 +1044,14 @@ components:
     MaintenanceUpdate:
       type: object
       properties:
+        id: { type: integer }
         text: { "$ref": "#/components/schemas/LocalizedText" }
         date: { type: string }
 
     Maintenance:
       type: object
       properties:
+        created_text_id: { type: integer }
         uuid: { type: string }
         name: { type: string }
         title: { "$ref": "#/components/schemas/LocalizedText" }
@@ -893,6 +1085,7 @@ components:
       type: object
       required: [name, start_date, end_date, monitors]
       properties:
+        timezone: { type: string }
         name: { type: string }
         title: { "$ref": "#/components/schemas/LocalizedText" }
         text: { "$ref": "#/components/schemas/LocalizedText" }
@@ -912,6 +1105,7 @@ components:
     UpdateMaintenanceRequest:
       type: object
       properties:
+        text_update_id: { type: integer }
         name: { type: string }
         title: { "$ref": "#/components/schemas/LocalizedText" }
         text: { "$ref": "#/components/schemas/LocalizedText" }
@@ -982,7 +1176,7 @@ components:
 
     CreateOutageRequest:
       type: object
-      required: [monitorUuid, startDate, statusCode, description, outageType]
+      required: [description]
       properties:
         monitorUuid: { type: string }
         startDate: { type: string }
@@ -1053,6 +1247,8 @@ components:
     StatusPageSubscribeSettings:
       type: object
       properties:
+        rss: { type: boolean }
+        webhook: { type: boolean }
         enabled: { type: boolean }
         email: { type: boolean }
         slack: { type: boolean }
@@ -1073,6 +1269,8 @@ components:
     StatusPageSettings:
       type: object
       properties:
+        calendar: { type: boolean }
+        mcp_enabled: { type: boolean }
         name: { type: string }
         website: { type: string }
         description:
@@ -1101,6 +1299,8 @@ components:
     StatusPageService:
       type: object
       properties:
+        hide_when_up: { type: boolean }
+        show_when_all_up: { type: boolean, readOnly: true }
         id: { "$ref": "#/components/schemas/FlexibleString" }
         uuid: { type: string }
         name:
@@ -1164,6 +1364,9 @@ components:
       type: object
       required: [name]
       properties:
+        calendar: { type: boolean }
+        mcp_enabled: { type: boolean }
+        subscribe: { $ref: "#/components/schemas/StatusPageSubscribeSettings" }
         name: { type: string }
         subdomain: { type: string }
         hostname: { type: string }
@@ -1191,6 +1394,9 @@ components:
     UpdateStatusPageRequest:
       type: object
       properties:
+        calendar: { type: boolean }
+        mcp_enabled: { type: boolean }
+        subscribe: { $ref: "#/components/schemas/StatusPageSubscribeSettings" }
         name: { type: string }
         subdomain: { type: string }
         hostname: { type: string }
@@ -1737,6 +1943,39 @@ components:
             limit: { type: integer }
             level: { type: array, items: { type: string } }
 
+    MCPRequest_get_on_call_now:
+      type: object
+      properties:
+        jsonrpc: { type: string, enum: ["2.0"] }
+        method: { type: string, enum: [get_on_call_now] }
+        params:
+          type: object
+          properties:
+            at: { type: string }
+
+    MCPRequest_get_server:
+      type: object
+      properties:
+        jsonrpc: { type: string, enum: ["2.0"] }
+        method: { type: string, enum: [get_server] }
+        params:
+          type: object
+          properties:
+            uuid: { type: string }
+
+    MCPRequest_list_servers:
+      type: object
+      properties:
+        jsonrpc: { type: string, enum: ["2.0"] }
+        method: { type: string, enum: [list_servers] }
+        params:
+          type: object
+          properties:
+            status: { type: string }
+            name: { type: string }
+            group: { type: string }
+            tag: { type: string }
+
     MCPRequest_list_on_call_schedules:
       type: object
       required: [jsonrpc, method]
@@ -1818,7 +2057,440 @@ components:
 
 paths:
 
-  # ── Monitors ──────────────────────────────────────────────────────────────────
+  # ── Project resources ──────────────────────────────────────────────────────────────────
+
+  /v2/components:
+    get:
+      operationId: listComponents
+      summary: List custom status page components
+      tags: [components]
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Component" } }
+    post:
+      operationId: createComponent
+      summary: Create a custom component
+      tags: [components]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ComponentRequest" }
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Component" }
+  /v2/components/{uuid}:
+    parameters:
+      - { name: uuid, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getComponent
+      summary: Get a custom component
+      tags: [components]
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Component" }
+    put:
+      operationId: updateComponent
+      summary: Update a custom component
+      tags: [components]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ComponentRequest" }
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Component" }
+    delete:
+      operationId: deleteComponent
+      summary: Delete a custom component
+      tags: [components]
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "200":
+          description: Success
+  /v2/servers/{uuid}/tags:
+    parameters:
+      - { name: uuid, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getServerTags
+      summary: Get the tags of a server
+      tags: [servers]
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServerTags" }
+    put:
+      operationId: updateServerTags
+      summary: Replace all tags on a server
+      tags: [servers]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ServerTags" }
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServerTags" }
+  /v2/servers/{uuid}/metric-rules:
+    parameters:
+      - { name: uuid, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: listServerMetricRules
+      summary: List metric rules for a server
+      tags: [servers]
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServerMetricRules" }
+    post:
+      operationId: createServerMetricRule
+      summary: Create a server metric rule
+      tags: [servers]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ServerMetricRuleRequest" }
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServerMetricRuleResponse" }
+  /v2/servers/{uuid}/metric-rules/{ruleUuid}:
+    parameters:
+      - { name: uuid, in: path, required: true, schema: { type: string } }
+      - { name: ruleUuid, in: path, required: true, schema: { type: string } }
+    patch:
+      operationId: updateServerMetricRule
+      summary: Update a server metric rule
+      tags: [servers]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ServerMetricRuleRequest" }
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ServerMetricRuleResponse" }
+    delete:
+      operationId: deleteServerMetricRule
+      summary: Delete a server metric rule
+      tags: [servers]
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "200":
+          description: Success
+  /v2/server-install-tokens:
+    get:
+      operationId: listInstallTokens
+      summary: List active server installation tokens without their secret values
+      tags: [servers]
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InstallTokenList" }
+    post:
+      operationId: createInstallToken
+      summary: Issue a server installation token and return its secret once
+      tags: [servers]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InstallTokenRequest" }
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InstallToken" }
+  /v2/server-install-tokens/{tokenHash}:
+    parameters:
+      - { name: tokenHash, in: path, required: true, schema: { type: string } }
+    delete:
+      operationId: revokeInstallToken
+      summary: Revoke an installation token for future enrollments
+      tags: [servers]
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "200":
+          description: Success
+  /v2/logs/sources:
+    get:
+      operationId: listLogSources
+      summary: List log sources
+      tags: [logs]
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LogSourceList" }
+    post:
+      operationId: createLogSource
+      summary: Create a log source and return its ingestion token once
+      tags: [logs]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LogSourceRequest" }
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LogSourceResponse" }
+  /v2/logs/sources/{uuid}:
+    parameters:
+      - { name: uuid, in: path, required: true, schema: { type: string } }
+    patch:
+      operationId: updateLogSource
+      summary: Update a log source
+      tags: [logs]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LogSourceRequest" }
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LogSourceResponse" }
+    delete:
+      operationId: revokeLogSource
+      summary: Revoke a log source
+      tags: [logs]
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "200":
+          description: Success
+  /v2/logs/rules:
+    get:
+      operationId: listLogRules
+      summary: List log alert rules
+      tags: [logs]
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LogRuleList" }
+    post:
+      operationId: createLogRule
+      summary: Create a log alert rule
+      tags: [logs]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LogRuleRequest" }
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LogRuleResponse" }
+  /v2/logs/rules/{uuid}:
+    parameters:
+      - { name: uuid, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getLogRule
+      summary: Get a log alert rule
+      tags: [logs]
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LogRuleResponse" }
+    patch:
+      operationId: updateLogRule
+      summary: Update a log alert rule
+      tags: [logs]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LogRuleRequest" }
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LogRuleResponse" }
+    delete:
+      operationId: deleteLogRule
+      summary: Delete a log alert rule
+      tags: [logs]
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "200":
+          description: Success
+
+  /v1/monitoring-locations:
+    get:
+      operationId: listMonitoringLocations
+      summary: List active monitoring locations
+      tags: [monitors]
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "200":
+          description: Active region codes
+          content:
+            application/json:
+              schema: { type: array, items: { type: string } }
+  /v1/monitor-groups:
+    get:
+      operationId: listMonitorGroups
+      summary: List monitor groups in display order
+      tags: [monitors]
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/MonitorGroup" } }
+    post:
+      operationId: createMonitorGroup
+      summary: Create a monitor group
+      tags: [monitors]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MonitorGroup" }
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MonitorGroup" }
+  /v1/monitor-groups/{uuid}:
+    parameters:
+      - { name: uuid, in: path, required: true, schema: { type: string } }
+    put:
+      operationId: updateMonitorGroup
+      summary: Rename or reorder a monitor group
+      tags: [monitors]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MonitorGroup" }
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "200":
+          description: Success
+    delete:
+      operationId: deleteMonitorGroup
+      summary: Delete a group and detach its monitors
+      tags: [monitors]
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "204":
+          description: Success
+  /v1/monitors/external/{externalId}:
+    parameters:
+      - { name: externalId, in: path, required: true, schema: { type: string } }
+    put:
+      operationId: upsertMonitorByExternalID
+      summary: Create or update a monitor by external ID
+      tags: [monitors]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateMonitorRequest" }
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Monitor" }
+        "201":
+          description: Monitor created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Monitor" }
 
   /v1/monitors:
     get:
@@ -1826,15 +2498,9 @@ paths:
       summary: List monitors
       tags: [monitors]
       parameters:
-        - name: status
-          in: query
-          schema: { type: string }
-        - name: page
-          in: query
-          schema: { type: integer }
-        - name: limit
-          in: query
-          schema: { type: integer }
+        - { name: external_id, in: query, schema: { type: string } }
+        - { name: group_id, in: query, schema: { type: integer } }
+        - { name: protocol, in: query, schema: { type: string } }
       responses:
         "200":
           description: List of monitors
@@ -2183,7 +2849,7 @@ paths:
           description: Update added
           content:
             application/json:
-              schema: { "$ref": "#/components/schemas/IncidentUpdate" }
+              schema: { "$ref": "#/components/schemas/Incident" }
         "400":
           description: Bad request
         "401":
@@ -2191,7 +2857,53 @@ paths:
         "404":
           description: Not found
 
+    delete:
+      operationId: deleteIncidentUpdates
+      summary: Delete selected updates from an incident
+      tags: [incidents]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [uuids], properties: { uuids: { type: array, minItems: 1, items: { type: string } } } }
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "200":
+          description: Success
+  /v3/incidents/{uuid}/updates/{updateuuid}:
+    parameters:
+      - { name: uuid, in: path, required: true, schema: { type: string } }
+      - { name: updateuuid, in: path, required: true, schema: { type: string } }
+    put:
+      operationId: modifyIncidentUpdate
+      summary: Edit an incident update by UUID
+      tags: [incidents]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AddIncidentUpdateRequest" }
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "200":
+          description: Success
+
   # ── Maintenance ───────────────────────────────────────────────────────────────
+
+  /v1/maintenance-windows/{uuid}/complete:
+    parameters:
+      - { name: uuid, in: path, required: true, schema: { type: string } }
+    post:
+      operationId: completeMaintenance
+      summary: Complete a maintenance window
+      tags: [maintenance]
+      responses:
+        "401":
+          description: Missing or invalid project credentials
+        "200":
+          description: Success
 
   /v1/maintenance-windows:
     get:
@@ -2658,20 +3370,6 @@ paths:
         in: path
         required: true
         schema: { type: string }
-    get:
-      operationId: getSubscriber
-      summary: Get a subscriber
-      tags: [subscribers]
-      responses:
-        "200":
-          description: Subscriber details
-          content:
-            application/json:
-              schema: { "$ref": "#/components/schemas/StatusPageSubscriber" }
-        "401":
-          description: Unauthorized
-        "404":
-          description: Not found
     delete:
       operationId: deleteSubscriber
       summary: Delete a subscriber
@@ -3250,6 +3948,15 @@ paths:
                 - properties:
                     method: { type: string, enum: [get_monitor_http_logs] }
                   "$ref": "#/components/schemas/MCPRequest_get_monitor_http_logs"
+                - properties:
+                    method: { type: string, enum: [get_on_call_now] }
+                  "$ref": "#/components/schemas/MCPRequest_get_on_call_now"
+                - properties:
+                    method: { type: string, enum: [get_server] }
+                  "$ref": "#/components/schemas/MCPRequest_get_server"
+                - properties:
+                    method: { type: string, enum: [list_servers] }
+                  "$ref": "#/components/schemas/MCPRequest_list_servers"
                 - properties:
                     method: { type: string, enum: [list_on_call_schedules] }
                   "$ref": "#/components/schemas/MCPRequest_list_on_call_schedules"

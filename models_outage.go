@@ -69,12 +69,12 @@ type OutageAction struct {
 // CreateOutageRequest represents a request to create a manual outage.
 // API: POST /v2/outages
 type CreateOutageRequest struct {
-	MonitorUUID          string  `json:"monitorUuid"`
-	StartDate            string  `json:"startDate"`         // ISO 8601 format
-	EndDate              *string `json:"endDate,omitempty"` // ISO 8601 format, optional
-	StatusCode           int     `json:"statusCode"`
+	MonitorUUID          string  `json:"monitorUuid,omitempty"`
+	StartDate            string  `json:"startDate,omitempty"` // ISO 8601 format
+	EndDate              *string `json:"endDate,omitempty"`   // ISO 8601 format, optional
+	StatusCode           int     `json:"statusCode,omitempty"`
 	Description          string  `json:"description"`
-	OutageType           string  `json:"outageType"`                     // "manual" for manually created outages
+	OutageType           string  `json:"outageType,omitempty"`           // "manual" for manually created outages
 	EscalationPolicyUUID *string `json:"escalationPolicyUuid,omitempty"` // UUID of escalation policy to trigger
 	Severity             *string `json:"severity,omitempty"`
 	Summary              *string `json:"summary,omitempty"`

@@ -59,6 +59,14 @@ var (
 	scheduleUUIDPattern = regexp.MustCompile(`^sch_[A-Za-z0-9]+$`)
 )
 
+// QuietHours controls which alerts wait for project business hours.
+type QuietHours struct {
+	Enabled         bool     `json:"enabled"`
+	MinSeverity     string   `json:"minSeverity"`
+	Channels        []string `json:"channels"`
+	ResendAtOpening bool     `json:"resendAtOpening"`
+}
+
 // EscalationTarget is who or what a step alerts.
 //
 //	{type: "user", uuid: "usr_…", method?: "email"|"sms"|"phonecall"}
@@ -88,9 +96,10 @@ type EscalationPolicyStep struct {
 // EscalationPolicyV2 is an escalation policy of the public API.
 // API: GET /v2/escalation-policies/{uuid}
 type EscalationPolicyV2 struct {
-	UUID  string                 `json:"uuid"` // e.g. "policy_abc123"
-	Name  string                 `json:"name"`
-	Steps []EscalationPolicyStep `json:"steps"`
+	StopOnAcknowledge *bool                  `json:"stop_on_acknowledge,omitempty"`
+	UUID              string                 `json:"uuid"` // e.g. "policy_abc123"
+	Name              string                 `json:"name"`
+	Steps             []EscalationPolicyStep `json:"steps"`
 	// GroupedAlertsWindow groups the alerts of this window, in seconds, into
 	// one notification (0 = off, at most 3600).
 	GroupedAlertsWindow int `json:"grouped_alerts_window"`
@@ -111,14 +120,15 @@ func (p EscalationPolicyV2) UpdateRequest() UpdateEscalationPolicyRequest {
 	steps := make([]EscalationPolicyStep, len(p.Steps))
 	copy(steps, p.Steps)
 	window := p.GroupedAlertsWindow
-	return UpdateEscalationPolicyRequest{Name: &name, Steps: &steps, GroupedAlertsWindow: &window}
+	return UpdateEscalationPolicyRequest{Name: &name, Steps: &steps, GroupedAlertsWindow: &window, StopOnAcknowledge: p.StopOnAcknowledge}
 }
 
 // CreateEscalationPolicyRequest creates an escalation policy.
 // API: POST /v2/escalation-policies
 type CreateEscalationPolicyRequest struct {
-	Name  string                 `json:"name"`
-	Steps []EscalationPolicyStep `json:"steps"`
+	StopOnAcknowledge *bool                  `json:"stop_on_acknowledge,omitempty"`
+	Name              string                 `json:"name"`
+	Steps             []EscalationPolicyStep `json:"steps"`
 	// GroupedAlertsWindow in seconds (0 = off). Left out, the policy has none.
 	GroupedAlertsWindow *int `json:"grouped_alerts_window,omitempty"`
 	// QuietHours, as the API takes it, on projects with business hours.
@@ -140,6 +150,7 @@ func (r CreateEscalationPolicyRequest) Validate() error {
 // out stays as it is; Steps, when sent, replaces every step.
 // API: PUT /v2/escalation-policies/{uuid}
 type UpdateEscalationPolicyRequest struct {
+	StopOnAcknowledge   *bool                   `json:"stop_on_acknowledge,omitempty"`
 	Name                *string                 `json:"name,omitempty"`
 	Steps               *[]EscalationPolicyStep `json:"steps,omitempty"`
 	GroupedAlertsWindow *int                    `json:"grouped_alerts_window,omitempty"`

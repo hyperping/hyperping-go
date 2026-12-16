@@ -14,8 +14,12 @@ import (
 //
 // NOTE: The Hyperping API returns all monitors in a single response (no pagination).
 func (c *Client) ListMonitors(ctx context.Context) ([]Monitor, error) {
+	return c.listMonitors(ctx, MonitorsBasePath)
+}
+
+func (c *Client) listMonitors(ctx context.Context, path string) ([]Monitor, error) {
 	var rawResponse json.RawMessage
-	if err := c.doRequest(ctx, http.MethodGet, MonitorsBasePath, nil, &rawResponse); err != nil {
+	if err := c.doRequest(ctx, http.MethodGet, path, nil, &rawResponse); err != nil {
 		return nil, fmt.Errorf("failed to list monitors: %w", err)
 	}
 
@@ -130,4 +134,16 @@ func (c *Client) PauseMonitor(ctx context.Context, id string) (*Monitor, error) 
 func (c *Client) ResumeMonitor(ctx context.Context, id string) (*Monitor, error) {
 	paused := false
 	return c.UpdateMonitor(ctx, id, UpdateMonitorRequest{Paused: &paused})
+}
+
+// ListMonitoringLocations returns the active region codes, including IPv6 variants.
+func (c *Client) ListMonitoringLocations(ctx context.Context) ([]string, error) {
+	var ids []string
+	if err := c.doRequest(ctx, http.MethodGet, "/v1/monitoring-locations", nil, &ids); err != nil {
+		return nil, err
+	}
+	if ids == nil {
+		return nil, fmt.Errorf("missing monitoring locations")
+	}
+	return ids, nil
 }

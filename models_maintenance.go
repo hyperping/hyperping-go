@@ -10,6 +10,7 @@ package hyperping
 // Maintenance represents a Hyperping maintenance window.
 // API: GET /v1/maintenance-windows, GET /v1/maintenance-windows/{uuid}
 type Maintenance struct {
+	CreatedTextID       *int                `json:"created_text_id,omitempty"`
 	UUID                string              `json:"uuid"`
 	Name                string              `json:"name"`
 	Title               LocalizedText       `json:"title,omitempty"`
@@ -30,6 +31,7 @@ type Maintenance struct {
 
 // MaintenanceUpdate represents an update to a maintenance window.
 type MaintenanceUpdate struct {
+	ID   int           `json:"id,omitempty"`
 	Text LocalizedText `json:"text"`
 	Date string        `json:"date"`
 }
@@ -37,6 +39,7 @@ type MaintenanceUpdate struct {
 // CreateMaintenanceRequest represents a request to create a maintenance window.
 // API: POST /v1/maintenance-windows
 type CreateMaintenanceRequest struct {
+	Timezone            string        `json:"timezone,omitempty"`
 	Name                string        `json:"name"`
 	Title               LocalizedText `json:"title,omitempty"`
 	Text                LocalizedText `json:"text,omitempty"`
@@ -65,6 +68,7 @@ func (r CreateMaintenanceRequest) Validate() error {
 // UpdateMaintenanceRequest represents a request to update a maintenance window.
 // API: PUT /v1/maintenance-windows/{uuid}
 type UpdateMaintenanceRequest struct {
+	TextUpdateID        *int           `json:"text_update_id,omitempty"`
 	Name                *string        `json:"name,omitempty"`
 	Title               *LocalizedText `json:"title,omitempty"`
 	Text                *LocalizedText `json:"text,omitempty"`

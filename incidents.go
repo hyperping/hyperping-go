@@ -131,3 +131,29 @@ func (c *Client) DeleteIncident(ctx context.Context, uuid string) error {
 	}
 	return nil
 }
+
+// ModifyIncidentUpdate edits one message without replacing the timeline.
+func (c *Client) ModifyIncidentUpdate(ctx context.Context, incidentID, updateID string, req AddIncidentUpdateRequest) error {
+	for _, id := range []string{incidentID, updateID} {
+		if err := ValidateResourceID(id); err != nil {
+			return err
+		}
+	}
+	return c.doRequest(ctx, http.MethodPut, IncidentsBasePath+"/"+incidentID+"/updates/"+updateID, req, nil)
+}
+
+// DeleteIncidentUpdates removes only the given message UUIDs.
+func (c *Client) DeleteIncidentUpdates(ctx context.Context, incidentID string, ids []string) error {
+	if err := ValidateResourceID(incidentID); err != nil {
+		return err
+	}
+	if len(ids) == 0 {
+		return fmt.Errorf("expected at least one incident update ID")
+	}
+	for _, id := range ids {
+		if err := ValidateResourceID(id); err != nil {
+			return err
+		}
+	}
+	return c.doRequest(ctx, http.MethodDelete, IncidentsBasePath+"/"+incidentID+"/updates", map[string][]string{"uuids": ids}, nil)
+}

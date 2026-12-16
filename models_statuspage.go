@@ -22,6 +22,8 @@ type StatusPage struct {
 
 // StatusPageSettings represents the settings for a status page.
 type StatusPageSettings struct {
+	Calendar              *bool                            `json:"calendar,omitempty"`
+	MCPEnabled            *bool                            `json:"mcp_enabled,omitempty"`
 	Name                  string                           `json:"name"`
 	Website               string                           `json:"website,omitempty"`
 	Description           map[string]string                `json:"description,omitempty"` // language -> text
@@ -44,11 +46,13 @@ type StatusPageSettings struct {
 
 // StatusPageSubscribeSettings represents subscription settings for a status page.
 type StatusPageSubscribeSettings struct {
-	Enabled bool `json:"enabled"`
-	Email   bool `json:"email"`
-	Slack   bool `json:"slack"`
-	Teams   bool `json:"teams"`
-	SMS     bool `json:"sms"`
+	RSS     *bool `json:"rss,omitempty"`
+	Webhook *bool `json:"webhook,omitempty"`
+	Enabled bool  `json:"enabled"`
+	Email   bool  `json:"email"`
+	Slack   bool  `json:"slack"`
+	Teams   bool  `json:"teams"`
+	SMS     bool  `json:"sms"`
 }
 
 // StatusPageAuthenticationSettings represents authentication settings for a status page.
@@ -76,6 +80,8 @@ type StatusPageSection struct {
 //
 // FlexibleString handles both string and numeric JSON values via UnmarshalJSON.
 type StatusPageService struct {
+	HideWhenUp        *bool               `json:"hide_when_up,omitempty"`
+	ShowWhenAllUp     *bool               `json:"show_when_all_up,omitempty"`
 	ID                *FlexibleString     `json:"id,omitempty"`
 	UUID              string              `json:"uuid,omitempty"`
 	Name              map[string]string   `json:"name"` // language -> text
@@ -100,10 +106,12 @@ type StatusPagePaginatedResponse struct {
 // CreateStatusPageRequest represents a request to create a status page.
 // API: ... /v2/statuspages
 type CreateStatusPageRequest struct {
-	Name      string  `json:"name"`
-	Subdomain *string `json:"subdomain,omitempty"`
-	Hostname  *string `json:"hostname,omitempty"`
-	Website   *string `json:"website,omitempty"`
+	Calendar   *bool   `json:"calendar,omitempty"`
+	MCPEnabled *bool   `json:"mcp_enabled,omitempty"`
+	Name       string  `json:"name"`
+	Subdomain  *string `json:"subdomain,omitempty"`
+	Hostname   *string `json:"hostname,omitempty"`
+	Website    *string `json:"website,omitempty"`
 	// Description is a plain string on write; the API returns a localized map on read.
 	Description           *string                                 `json:"description,omitempty"`
 	Languages             []string                                `json:"languages,omitempty"`
@@ -127,6 +135,8 @@ type CreateStatusPageRequest struct {
 
 // CreateStatusPageSubscribeSettings represents subscription settings in create requests.
 type CreateStatusPageSubscribeSettings struct {
+	RSS     *bool `json:"rss,omitempty"`
+	Webhook *bool `json:"webhook,omitempty"`
 	Enabled *bool `json:"enabled,omitempty"`
 	Email   *bool `json:"email,omitempty"`
 	Slack   *bool `json:"slack,omitempty"`
@@ -160,6 +170,7 @@ type CreateStatusPageSection struct {
 // Name (localized map, language -> text) is accepted at both levels; NameShown is
 // a plain string stored under the page's default language, top level only.
 type CreateStatusPageService struct {
+	HideWhenUp        *bool                     `json:"hide_when_up,omitempty"`
 	MonitorUUID       *string                   `json:"monitor_uuid,omitempty"` // top-level monitor services
 	UUID              *string                   `json:"uuid,omitempty"`         // nested child services
 	NameShown         *string                   `json:"name_shown,omitempty"`   // top-level display name (string)
@@ -187,10 +198,12 @@ func (r CreateStatusPageRequest) Validate() error {
 // UpdateStatusPageRequest represents a request to update a status page.
 // API: ... /v2/statuspages/{uuid}
 type UpdateStatusPageRequest struct {
-	Name      *string `json:"name,omitempty"`
-	Subdomain *string `json:"subdomain,omitempty"`
-	Hostname  *string `json:"hostname,omitempty"`
-	Website   *string `json:"website,omitempty"`
+	Calendar   *bool   `json:"calendar,omitempty"`
+	MCPEnabled *bool   `json:"mcp_enabled,omitempty"`
+	Name       *string `json:"name,omitempty"`
+	Subdomain  *string `json:"subdomain,omitempty"`
+	Hostname   *string `json:"hostname,omitempty"`
+	Website    *string `json:"website,omitempty"`
 	// Description is a plain string on write; the API returns a localized map on read.
 	Description           *string                                 `json:"description,omitempty"`
 	Languages             []string                                `json:"languages,omitempty"`

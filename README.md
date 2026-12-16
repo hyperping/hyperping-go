@@ -48,14 +48,23 @@ func main() {
 
 | Resource | Operations |
 |----------|-----------|
-| Monitors | List, Get, Create, Update, Delete, Pause, Resume |
-| Incidents | List, Get, Create, Update, Resolve, AddUpdate, Delete |
-| Maintenance | List, Get, Create, Update, Delete |
-| Status Pages | List, Get, Create, Update, Delete |
+| Monitors | List, filter, create, update, delete, pause, resume, look up active locations and upsert by external ID |
+| Monitor groups | List, create, update, delete |
+| Server monitoring | Manage tags, metric rules and enrollment tokens. Read inventory with MCP |
+| Logs | Manage ingestion sources and rules on deployments with Logs enabled |
+| Components | List, get, create, update, delete |
+| Project | Read and update project settings, manage integrations, schedules, escalation policies and team membership |
+| Incidents | List, Get, Create, Update, Resolve, add, edit and delete messages, Delete |
+| Maintenance | List, Get, Create, Update, Complete, Delete |
+| Status Pages | List, Get, Create, Update, Delete, manage SSO connections |
 | Subscribers | List, Add, Delete |
 | Healthchecks | List, Get, Create, Update, Delete, Pause, Resume |
 | Outages | List, Get, Create, Acknowledge, Resolve, Escalate, Unacknowledge, Delete |
 | Reports | ListMonitorReports, GetMonitorReport |
+
+`GetOnCallNow` reads current coverage, including multiple rotations. `ListServers` returns a `Truncated` flag. Filter before treating the inventory as complete. The [OpenAPI document](openapi.yaml) describes the HTTP routes.
+
+Treat creation responses from `CreateLogSource` and `CreateInstallToken` as secrets. The API returns their generated credentials only once.
 
 ## Configuration
 

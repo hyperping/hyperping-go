@@ -28,8 +28,8 @@ type Healthcheck struct {
 	Tz               string                     `json:"tz,omitempty"`               // Timezone as returned by GET/PUT (API inconsistency: POST returns "timezone")
 	PeriodValue      *int                       `json:"periodValue,omitempty"`      // Numeric value for period
 	PeriodType       string                     `json:"periodType,omitempty"`       // seconds, minutes, hours, days
-	Period           int                        `json:"period"`                     // Calculated period in seconds
-	GracePeriod      int                        `json:"gracePeriod"`                // Grace period in seconds
+	Period           int                        `json:"period"`                     // Calculated period in minutes
+	GracePeriod      int                        `json:"gracePeriod"`                // Grace period in minutes
 	GracePeriodValue int                        `json:"gracePeriodValue"`           // Numeric value for grace period
 	GracePeriodType  string                     `json:"gracePeriodType"`            // seconds, minutes, hours, days
 	IsDown           bool                       `json:"isDown"`                     // Current status (read-only)

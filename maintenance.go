@@ -142,3 +142,11 @@ func (c *Client) DeleteMaintenance(ctx context.Context, uuid string) error {
 	}
 	return nil
 }
+
+// CompleteMaintenance ends the window immediately.
+func (c *Client) CompleteMaintenance(ctx context.Context, id string) error {
+	if err := ValidateResourceID(id); err != nil {
+		return err
+	}
+	return c.doRequest(ctx, http.MethodPost, MaintenanceBasePath+"/"+id+"/complete", nil, nil)
+}

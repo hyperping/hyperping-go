@@ -35,6 +35,16 @@ type EscalationPolicyRef struct {
 // {"uuid":"...","name":"..."}, while POST/PUT send a plain UUID string.
 // UnmarshalJSON handles both shapes and normalises to EscalationPolicyRef.
 type Monitor struct {
+	GroupID         *int    `json:"group_id,omitempty"`
+	SortOrder       *int    `json:"sort_order,omitempty"`
+	ExternalID      *string `json:"external_id,omitempty"`
+	VerifySSL       *bool   `json:"verify_ssl,omitempty"`
+	DoubleCheck     *bool   `json:"double_check,omitempty"`
+	RepeatEvery     *int    `json:"repeat_every,omitempty"`
+	DefaultSeverity *string `json:"default_severity,omitempty"`
+	ShowURL         *bool   `json:"show_url,omitempty"`
+	Timeout         *int    `json:"timeout,omitempty"`
+
 	ID                 int                  `json:"id"` // v1 numeric ID (used by status page renderer)
 	UUID               string               `json:"uuid"`
 	Name               string               `json:"name"`
@@ -146,6 +156,17 @@ func (m *Monitor) UnmarshalJSON(data []byte) error {
 // CreateMonitorRequest represents a request to create a monitor.
 // API: POST /v1/monitors
 type CreateMonitorRequest struct {
+	GroupID         *int    `json:"group_id,omitempty"`
+	SortOrder       *int    `json:"sort_order,omitempty"`
+	ExternalID      *string `json:"external_id,omitempty"`
+	VerifySSL       *bool   `json:"verify_ssl,omitempty"`
+	DoubleCheck     *bool   `json:"double_check,omitempty"`
+	RepeatEvery     *int    `json:"repeat_every,omitempty"`
+	DefaultSeverity *string `json:"default_severity,omitempty"`
+	ShowURL         *bool   `json:"show_url,omitempty"`
+	Timeout         *int    `json:"timeout,omitempty"`
+	Proxy           *string `json:"proxy,omitempty"`
+
 	Name               string          `json:"name"`
 	URL                string          `json:"url"`
 	Protocol           string          `json:"protocol"`
@@ -214,6 +235,18 @@ func validateBrowserFields(script *string, variables []BrowserEnvVariable) error
 // UpdateMonitorRequest represents a request to update a monitor.
 // API: PUT /v1/monitors/{uuid}
 type UpdateMonitorRequest struct {
+	// Outer nil omits the field. An inner nil clears it.
+	GroupID         **int    `json:"group_id,omitempty"`
+	SortOrder       *int     `json:"sort_order,omitempty"`
+	ExternalID      **string `json:"external_id,omitempty"`
+	VerifySSL       *bool    `json:"verify_ssl,omitempty"`
+	DoubleCheck     *bool    `json:"double_check,omitempty"`
+	RepeatEvery     *int     `json:"repeat_every,omitempty"`
+	DefaultSeverity *string  `json:"default_severity,omitempty"`
+	ShowURL         *bool    `json:"show_url,omitempty"`
+	Timeout         *int     `json:"timeout,omitempty"`
+	Proxy           **string `json:"proxy,omitempty"`
+
 	Name               *string          `json:"name,omitempty"`
 	URL                *string          `json:"url,omitempty"`
 	Protocol           *string          `json:"protocol,omitempty"`
